@@ -35,12 +35,13 @@ EditorView
    ├─ ImageLayerView
    │   └─ Canvas
    │       └─ Image
-   ├─ SymbolLayerView
+   ├─ RepeatPreviewLayerView（仮想コピー表示）
    │   └─ Canvas
-   │       └─ ItemsControl（Symbols）
-   └─ RepeatPreviewLayerView（将来拡張）
+   │       └─ 仮想Symbol描画（実体の背面に表示）
+   └─ SymbolLayerView（実体編集）
        └─ Canvas
-           └─ 仮想Symbol描画
+           └─ ItemsControl（Symbols）
+
 ```
 
 - 各レイヤーは独立した Canvas を持つ
@@ -67,6 +68,9 @@ EditorViewModel
 
 - IsVisible : ReactiveProperty<bool>
 - ZIndex : ReactiveProperty<int>
+
+※ ユーザー操作として「最前面へ移動」「最背面へ移動」のみを提供し、
+   ZIndex の詳細な数値管理は行わない（基本は配置順）。
 
 ---
 
@@ -134,12 +138,17 @@ EditorViewModel
 
 Repeat は Symbol を参照するのみで、実体は持たない。
 
-- Center : Point
-- SweepAngle : double  
-  - この角度で 360° を分割して反復表示する
-- InnerRadius : double
-- OuterRadius : double
-- SymbolIds : List<SymbolId>
+- TargetLayerId : string（反復対象のシンボルレイヤー ID）
+- Region : AnnularSectorRegion
+  - Center : Point
+  - StartAngle : double
+  - SweepAngle : double（この角度で 360° を分割して反復表示する）
+  - InnerRadius : double
+  - OuterRadius : double
+- IncludeOriginal : bool
+
+※ 反復対象の Symbol は、指定レイヤー上の Region 内に
+   含まれるすべてのシンボルが自動的に選択される。
 
 ---
 

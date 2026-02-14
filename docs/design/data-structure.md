@@ -106,6 +106,7 @@ Symbol は **編み図記号の実体**を表す。
 
 - id
 - position (x, y)
+- z_index (描画順序、大きいほど手前)
 - rotation
 - scale
 - flip_h
