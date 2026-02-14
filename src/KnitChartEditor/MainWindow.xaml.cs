@@ -21,6 +21,7 @@ public partial class MainWindow : Window
 
     private void OnSelectToolChecked(object sender, RoutedEventArgs e)
     {
+        if (!IsLoaded) return;
         if (DataContext is EditorViewModel vm)
         {
             vm.SelectedTool.Value = EditorTool.Select;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
 
     private void OnPlaceToolChecked(object sender, RoutedEventArgs e)
     {
+        if (!IsLoaded) return;
         if (DataContext is EditorViewModel vm)
         {
             vm.SelectedTool.Value = EditorTool.Place;
@@ -39,6 +41,7 @@ public partial class MainWindow : Window
 
     private void OnSymbolTypeChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (!IsLoaded) return;
         if (DataContext is EditorViewModel vm && sender is ComboBox comboBox && comboBox.SelectedItem is SymbolDefinition def)
         {
             vm.SelectedSymbolType.Value = def.SymbolType;

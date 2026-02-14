@@ -1,19 +1,28 @@
 <UserControl x:Class="KnitChartEditor.Views.EditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:KnitChartEditor.ViewModels">
+             xmlns:vm="clr-namespace:KnitChartEditor.ViewModels"
+             xmlns:views="clr-namespace:KnitChartEditor.Views">
     <UserControl.Resources>
         <!-- 画像レイヤーのテンプレート -->
         <DataTemplate DataType="{x:Type vm:ImageLayerViewModel}">
             <Canvas Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
-                <Image Source="{Binding ImagePath.Value}"
-                       Canvas.Left="{Binding Position.Value.X}"
+                <Canvas.Resources>
+                    <views:BindingProxy x:Key="ImageProxy" Data="{Binding}" />
+                </Canvas.Resources>
+                <Image Canvas.Left="{Binding Position.Value.X}"
                        Canvas.Top="{Binding Position.Value.Y}"
                        Opacity="{Binding Opacity.Value}">
-                    <Image.RenderTransform>
-                        <ScaleTransform ScaleX="{Binding Scale.Value}"
-                                        ScaleY="{Binding Scale.Value}" />
-                    </Image.RenderTransform>
+                    <Image.Style>
+                        <Style TargetType="Image">
+                            <Setter Property="Source" Value="{Binding ImagePath.Value, TargetNullValue={x:Null}}" />
+                        </Style>
+                    </Image.Style>
+                    <Image.LayoutTransform>
+                        <ScaleTransform
+                            ScaleX="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}"
+                            ScaleY="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}" />
+                    </Image.LayoutTransform>
                 </Image>
             </Canvas>
         </DataTemplate>
@@ -37,6 +46,9 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:SymbolViewModel}">
                             <Border BorderBrush="{x:Null}" Background="Transparent" Padding="2">
+                                <Border.Resources>
+                                    <views:BindingProxy x:Key="SymbolProxy" Data="{Binding}" />
+                                </Border.Resources>
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Style.Triggers>
@@ -52,14 +64,17 @@
                                       StrokeThickness="1.5"
                                       Fill="Transparent"
                                       Width="20" Height="20"
-                                      Stretch="Uniform">
-                                    <Path.RenderTransform>
+                                      Stretch="Uniform"
+                                      RenderTransformOrigin="0.5,0.5">
+                                    <Path.LayoutTransform>
                                         <TransformGroup>
-                                            <ScaleTransform ScaleX="{Binding Scale.Value}"
-                                                            ScaleY="{Binding Scale.Value}" />
-                                            <RotateTransform Angle="{Binding Rotation.Value}" />
+                                            <ScaleTransform
+                                                ScaleX="{Binding Data.Scale.Value, Source={StaticResource SymbolProxy}}"
+                                                ScaleY="{Binding Data.Scale.Value, Source={StaticResource SymbolProxy}}" />
+                                            <RotateTransform
+                                                Angle="{Binding Data.Rotation.Value, Source={StaticResource SymbolProxy}}" />
                                         </TransformGroup>
-                                    </Path.RenderTransform>
+                                    </Path.LayoutTransform>
                                 </Path>
                             </Border>
                         </DataTemplate>
