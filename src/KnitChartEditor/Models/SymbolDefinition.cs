@@ -3,22 +3,25 @@ namespace KnitChartEditor.Models;
 /// <summary>
 /// 編み図記号の種別を定義する列挙型。
 /// </summary>
+/// <summary>
+/// 編み図記号の種別を定義する列挙型。
+/// </summary>
 public enum SymbolType
 {
-    /// <summary>表目（ニット）</summary>
-    Knit,
+    /// <summary>くさり編み</summary>
+    Chain,
 
-    /// <summary>裏目（パール）</summary>
-    Purl,
+    /// <summary>細編み（こま編み）</summary>
+    SingleCrochet,
 
-    /// <summary>かけ目（ヤーンオーバー）</summary>
-    YarnOver,
+    /// <summary>中長編み</summary>
+    HalfDoubleCrochet,
 
-    /// <summary>左上2目一度</summary>
-    Knit2Together,
+    /// <summary>引き抜き編み</summary>
+    SlipStitch,
 
-    /// <summary>右上2目一度</summary>
-    SlipSlipKnit,
+    /// <summary>長編み</summary>
+    DoubleCrochet,
 }
 
 /// <summary>
@@ -32,13 +35,13 @@ public class SymbolDefinition
     /// <summary>表示名</summary>
     public string DisplayName { get; }
 
-    /// <summary>描画用のパスジオメトリデータ（SVG path data 相当）</summary>
-    public string PathData { get; }
+    /// <summary>描画用の画像リソースパス（pack URI または相対パス）</summary>
+    public string ImageSource { get; }
 
-    public SymbolDefinition(SymbolType symbolType, string displayName, string pathData)
+    public SymbolDefinition(SymbolType symbolType, string displayName, string imageSource)
     {
         SymbolType = symbolType;
         DisplayName = displayName;
-        PathData = pathData;
+        ImageSource = imageSource;
     }
 }

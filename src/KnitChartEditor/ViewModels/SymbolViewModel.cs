@@ -23,13 +23,13 @@ public class SymbolViewModel : IDisposable
 
     public SymbolType SymbolType => _model.SymbolType;
 
-    /// <summary>描画用のパスジオメトリデータ</summary>
-    public string PathData { get; }
+    /// <summary>描画用の画像リソースパス</summary>
+    public string ImageSource { get; }
 
-    public SymbolViewModel(Symbol model, string pathData)
+    public SymbolViewModel(Symbol model, string imageSource)
     {
         _model = model;
-        PathData = pathData;
+        ImageSource = imageSource;
 
         Position = new ReactivePropertySlim<Point>(model.Position);
         Rotation = new ReactivePropertySlim<double>(model.Rotation);

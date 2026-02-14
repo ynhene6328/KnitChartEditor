@@ -12,4 +12,7 @@
     <PackageReference Include="ReactiveProperty" Version="9.8.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Assets\Symbols\*.png" />
+  </ItemGroup>
 </Project>

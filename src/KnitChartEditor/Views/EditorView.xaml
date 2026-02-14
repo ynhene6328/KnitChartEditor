@@ -59,14 +59,14 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <Path Data="{Binding PathData}"
-                                      Stroke="Black"
-                                      StrokeThickness="1.5"
-                                      Fill="Transparent"
-                                      Width="20" Height="20"
-                                      Stretch="Uniform"
-                                      RenderTransformOrigin="0.5,0.5">
-                                    <Path.LayoutTransform>
+                                <Image Width="40" Height="40"
+                                       RenderTransformOrigin="0.5,0.5">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Source" Value="{Binding ImageSource, TargetNullValue={x:Null}}" />
+                                        </Style>
+                                    </Image.Style>
+                                    <Image.LayoutTransform>
                                         <TransformGroup>
                                             <ScaleTransform
                                                 ScaleX="{Binding Data.Scale.Value, Source={StaticResource SymbolProxy}}"
@@ -74,8 +74,8 @@
                                             <RotateTransform
                                                 Angle="{Binding Data.Rotation.Value, Source={StaticResource SymbolProxy}}" />
                                         </TransformGroup>
-                                    </Path.LayoutTransform>
-                                </Path>
+                                    </Image.LayoutTransform>
+                                </Image>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -85,7 +85,8 @@
     </UserControl.Resources>
 
     <!-- レイヤーを重ねて表示するメインキャンバス -->
-    <Border Background="#F5F5F0" ClipToBounds="True">
+    <Border Background="#F5F5F0" ClipToBounds="True"
+            MouseLeftButtonDown="OnCanvasMouseLeftButtonDown">
         <ItemsControl ItemsSource="{Binding Layers}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
