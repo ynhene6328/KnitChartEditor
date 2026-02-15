@@ -117,12 +117,10 @@ public partial class EditorView : UserControl
                 null, 
                 new System.Windows.Media.HitTestResultCallback(result =>
                 {
-                    if (result.VisualHit is Image image &&
-                        FindAncestorDataContext<SymbolViewModel>(image) is SymbolViewModel symbolVM)
+                    if (result.VisualHit is System.Windows.Shapes.Rectangle rect &&
+                        FindAncestorDataContext<SymbolViewModel>(rect) is SymbolViewModel symbolVM)
                     {
-                        // 透過チェック判定には、rootElement (Border) からの座標変換を用いる
-                        // IsPixelVisible 内の TransformToDescendant は RenderTransform を考慮してくれるはず
-                        if (IsPixelVisible(image, screenPoint, rootElement))
+                        if (IsPixelVisible(rect, screenPoint, rootElement))
                         {
                             hitSymbol = symbolVM;
                             return System.Windows.Media.HitTestResultBehavior.Stop;
@@ -195,47 +193,52 @@ public partial class EditorView : UserControl
     /// <summary>
     /// クリックされたピクセルが透過でないか判定する
     /// </summary>
-    private static bool IsPixelVisible(Image image, Point globalHitPoint, UIElement rootVisual)
+    private static bool IsPixelVisible(System.Windows.Shapes.Rectangle rect, Point globalHitPoint, UIElement rootVisual)
     {
-        if (image.Source is not System.Windows.Media.Imaging.BitmapSource bitmap) return true;
+        // OpacityMask が ImageBrush でなければ当たり判定あり
+        if (rect.OpacityMask is not System.Windows.Media.ImageBrush maskBrush) return true;
+        if (maskBrush.ImageSource is not System.Windows.Media.Imaging.BitmapSource bitmap) return true;
 
         try
         {
-            // Root(Canvas/Border) 座標 -> Image 座標へ変換
-            var transform = rootVisual.TransformToDescendant(image);
+            // Root → Rectangle 座標変換（RenderTransform 考慮）
+            var transform = rootVisual.TransformToDescendant(rect);
             var localPoint = transform.Transform(globalHitPoint);
 
-            // 画像範囲外チェック（回転などでバウンディングボックス内でも画像外の可能性があるため）
-            if (localPoint.X < 0 || localPoint.X >= image.ActualWidth ||
-                localPoint.Y < 0 || localPoint.Y >= image.ActualHeight)
+            // Rectangle 範囲外
+            if (localPoint.X < 0 || localPoint.X >= rect.ActualWidth ||
+                localPoint.Y < 0 || localPoint.Y >= rect.ActualHeight)
             {
                 return false;
             }
 
-            // Image座標 -> Bitmap座標 に正規化して変換
-            int x = (int)(localPoint.X / image.ActualWidth * bitmap.PixelWidth);
-            int y = (int)(localPoint.Y / image.ActualHeight * bitmap.PixelHeight);
+            // Rectangle → Bitmap 座標変換
+            int x = (int)(localPoint.X / rect.ActualWidth * bitmap.PixelWidth);
+            int y = (int)(localPoint.Y / rect.ActualHeight * bitmap.PixelHeight);
 
-            // 範囲再チェック
-            if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight) return false;
+            if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight)
+                return false;
 
-            // BGRA32形式に変換してピクセル読み込み（確実にAlphaを取得するため）
-            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(bitmap, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            // BGRA32 に変換（Alpha 取得用）
+            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                bitmap,
+                System.Windows.Media.PixelFormats.Bgra32,
+                null,
+                0);
+
             byte[] pixels = new byte[4];
-            
-            // 1ピクセル取得
             converted.CopyPixels(new Int32Rect(x, y, 1, 1), pixels, 4, 0);
 
-            // Alpha値チェック (閾値 10/255)
-            // BGRA なので pixels[3] が Alpha
+            // Alpha チェック（OpacityMask の透明部分を無視）
             return pixels[3] > 10;
         }
-        catch (Exception)
+        catch
         {
-            // 変換エラー等は安全側に倒してクリック有効とする
+            // 例外時は安全側（ヒット扱い）
             return true;
         }
     }
+
 
     private static T? FindAncestorDataContext<T>(FrameworkElement? element) where T : class
     {

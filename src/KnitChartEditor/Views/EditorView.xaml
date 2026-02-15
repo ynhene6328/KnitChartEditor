@@ -83,14 +83,25 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <Image Width="40" Height="40"
-                                       RenderTransformOrigin="0.5,0.5">
-                                    <Image.Style>
-                                        <Style TargetType="Image">
-                                            <Setter Property="Source" Value="{Binding ImageSource, TargetNullValue={x:Null}}" />
-                                        </Style>
-                                    </Image.Style>
-                                    <Image.RenderTransform>
+                                <Rectangle Width="40" Height="40"
+                                        RenderTransformOrigin="0.5,0.5">
+
+                                    <!-- 色（自由に変更可能） -->
+                                    <Rectangle.Fill>
+                                        <SolidColorBrush Color="{Binding Data.Color.Value, Source={StaticResource SymbolProxy}}"/>
+                                    </Rectangle.Fill>
+
+                                    <!-- PNG（フルパス）をマスクとして使用 -->
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush Stretch="Uniform">
+                                            <ImageBrush.ImageSource>
+                                                <BitmapImage UriSource="{Binding Data.ImageSource, Source={StaticResource SymbolProxy}}" />
+                                            </ImageBrush.ImageSource>
+                                        </ImageBrush>
+                                    </Rectangle.OpacityMask>
+
+                                    <!-- 既存 Transform -->
+                                    <Rectangle.RenderTransform>
                                         <TransformGroup>
                                             <ScaleTransform
                                                 ScaleX="{Binding Data.DisplayScale.Value, Source={StaticResource SymbolProxy}}"
@@ -98,8 +109,9 @@
                                             <RotateTransform
                                                 Angle="{Binding Data.Rotation.Value, Source={StaticResource SymbolProxy}}" />
                                         </TransformGroup>
-                                    </Image.RenderTransform>
-                                </Image>
+                                    </Rectangle.RenderTransform>
+                                </Rectangle>
+
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

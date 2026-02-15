@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using KnitChartEditor.Models;
 using Reactive.Bindings;
 using Reactive.Bindings.Extensions;
@@ -29,6 +30,7 @@ public class SymbolViewModel : IDisposable
     public ReactivePropertySlim<bool> FlipV { get; }
     public ReactivePropertySlim<int> ZIndex { get; }
     public ReactivePropertySlim<bool> IsSelected { get; }
+    public ReactivePropertySlim<Color> Color { get; }
 
     public SymbolType SymbolType => _model.SymbolType;
 
@@ -43,6 +45,7 @@ public class SymbolViewModel : IDisposable
         Position = new ReactivePropertySlim<Point>(model.Position);
         Rotation = new ReactivePropertySlim<double>(model.Rotation);
         Scale = new ReactivePropertySlim<double>(model.Scale);
+        Color = new ReactivePropertySlim<Color>(model.Color);
         
         DisplayScale = Scale.CombineLatest(globalScale, (s, g) => s * g)
                             .ToReadOnlyReactivePropertySlim();

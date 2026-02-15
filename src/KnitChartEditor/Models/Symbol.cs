@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 
 namespace KnitChartEditor.Models;
 
@@ -31,11 +32,14 @@ public class Symbol
 
     /// <summary>垂直反転</summary>
     public bool FlipV { get; set; }
+    /// <summary>色</summary>
+    public Color Color { get; set; }
 
     public Symbol(string id, SymbolType symbolType, Point position)
     {
         Id = id;
         SymbolType = symbolType;
         Position = position;
+        Color = Colors.Black; // デフォルト色を黒に設定
     }
 }
