@@ -113,8 +113,18 @@
     <Border Background="#F5F5F0" ClipToBounds="True"
             MouseLeftButtonDown="OnCanvasMouseLeftButtonDown"
             MouseLeftButtonUp="OnCanvasMouseLeftButtonUp"
-            MouseMove="OnCanvasMouseMove">
-        <ItemsControl ItemsSource="{Binding Layers}">
+            MouseWheel="OnCanvasMouseWheel"
+            MouseMove="OnCanvasMouseMove"
+            MouseDown="OnCanvasMouseDown">
+        <ItemsControl ItemsSource="{Binding Layers}" x:Name="LayersControl">
+            <ItemsControl.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding ViewportScale.Value}"
+                                    ScaleY="{Binding ViewportScale.Value}" />
+                    <TranslateTransform X="{Binding ViewportOffset.Value.X}"
+                                        Y="{Binding ViewportOffset.Value.Y}" />
+                </TransformGroup>
+            </ItemsControl.RenderTransform>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Grid />

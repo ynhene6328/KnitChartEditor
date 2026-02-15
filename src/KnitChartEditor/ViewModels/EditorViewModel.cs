@@ -43,6 +43,12 @@ public class EditorViewModel : IDisposable
     /// <summary>現在選択中の記号</summary>
     public ReactivePropertySlim<SymbolViewModel?> SelectedSymbol { get; }
 
+    /// <summary>ビューポートの表示倍率（全体ズーム）</summary>
+    public ReactivePropertySlim<double> ViewportScale { get; }
+
+    /// <summary>ビューポートの表示位置オフセット（パン）</summary>
+    public ReactivePropertySlim<Point> ViewportOffset { get; }
+
     public EditorViewModel()
     {
         _document = KnitDocument.CreateNew();
@@ -53,6 +59,9 @@ public class EditorViewModel : IDisposable
         
         GlobalSymbolScale = new ReactivePropertySlim<double>(1.0);
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
+
+        ViewportScale = new ReactivePropertySlim<double>(1.0);
+        ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
 
         // Model のレイヤーから ViewModel を生成
         foreach (var layer in _document.Layers)
