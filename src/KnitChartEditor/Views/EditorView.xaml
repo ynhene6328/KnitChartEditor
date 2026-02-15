@@ -70,7 +70,7 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:SymbolViewModel}">
-                            <Border BorderBrush="{x:Null}" Background="Transparent" Padding="2">
+                            <Border BorderBrush="Transparent" BorderThickness="2" Background="Transparent" Padding="2">
                                 <Border.Resources>
                                     <views:BindingProxy x:Key="SymbolProxy" Data="{Binding}" />
                                 </Border.Resources>
@@ -79,7 +79,6 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected.Value}" Value="True">
                                                 <Setter Property="BorderBrush" Value="#4488FF" />
-                                                <Setter Property="BorderThickness" Value="2" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
