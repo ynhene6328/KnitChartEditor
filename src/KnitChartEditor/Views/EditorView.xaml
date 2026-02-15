@@ -66,15 +66,15 @@
                                             <Setter Property="Source" Value="{Binding ImageSource, TargetNullValue={x:Null}}" />
                                         </Style>
                                     </Image.Style>
-                                    <Image.LayoutTransform>
+                                    <Image.RenderTransform>
                                         <TransformGroup>
                                             <ScaleTransform
-                                                ScaleX="{Binding Data.Scale.Value, Source={StaticResource SymbolProxy}}"
-                                                ScaleY="{Binding Data.Scale.Value, Source={StaticResource SymbolProxy}}" />
+                                                ScaleX="{Binding Data.DisplayScale.Value, Source={StaticResource SymbolProxy}}"
+                                                ScaleY="{Binding Data.DisplayScale.Value, Source={StaticResource SymbolProxy}}" />
                                             <RotateTransform
                                                 Angle="{Binding Data.Rotation.Value, Source={StaticResource SymbolProxy}}" />
                                         </TransformGroup>
-                                    </Image.LayoutTransform>
+                                    </Image.RenderTransform>
                                 </Image>
                             </Border>
                         </DataTemplate>
@@ -86,7 +86,9 @@
 
     <!-- レイヤーを重ねて表示するメインキャンバス -->
     <Border Background="#F5F5F0" ClipToBounds="True"
-            MouseLeftButtonDown="OnCanvasMouseLeftButtonDown">
+            MouseLeftButtonDown="OnCanvasMouseLeftButtonDown"
+            MouseLeftButtonUp="OnCanvasMouseLeftButtonUp"
+            MouseMove="OnCanvasMouseMove">
         <ItemsControl ItemsSource="{Binding Layers}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

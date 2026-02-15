@@ -51,6 +51,17 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
+                <Separator />
+                <TextBlock Text="全体サイズ: " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="0.1" Maximum="3.0" Value="{Binding GlobalSymbolScale.Value}"
+                        AutoToolTipPlacement="TopLeft" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                        VerticalAlignment="Center" />
+                <Separator />
+                <TextBlock Text="回転: " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding SelectedSymbol.Value.Rotation.Value}"
+                        IsEnabled="{Binding SelectedSymbol.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
+                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
+                        VerticalAlignment="Center" />
             </ToolBar>
         </ToolBarTray>
 

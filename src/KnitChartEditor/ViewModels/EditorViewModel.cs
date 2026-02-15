@@ -37,6 +37,12 @@ public class EditorViewModel : IDisposable
     /// <summary>利用可能な記号定義の一覧（ツールバー表示用）</summary>
     public ObservableCollection<SymbolDefinition> SymbolDefinitions { get; }
 
+    /// <summary>記号の全体スケール（0.1 ~ 3.0）</summary>
+    public ReactivePropertySlim<double> GlobalSymbolScale { get; }
+
+    /// <summary>現在選択中の記号</summary>
+    public ReactivePropertySlim<SymbolViewModel?> SelectedSymbol { get; }
+
     public EditorViewModel()
     {
         _document = KnitDocument.CreateNew();
@@ -44,11 +50,34 @@ public class EditorViewModel : IDisposable
         SelectedTool = new ReactivePropertySlim<EditorTool>(EditorTool.Select);
         SelectedSymbolType = new ReactivePropertySlim<SymbolType>(SymbolType.Chain);
         SymbolDefinitions = new ObservableCollection<SymbolDefinition>(CreateDefaultSymbolDefinitions());
+        
+        GlobalSymbolScale = new ReactivePropertySlim<double>(1.0);
+        SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
 
         // Model のレイヤーから ViewModel を生成
         foreach (var layer in _document.Layers)
         {
             Layers.Add(CreateLayerViewModel(layer));
+        }
+    }
+
+    /// <summary>
+    /// 記号を選択状態にする。null の場合は選択解除。
+    /// </summary>
+    public void SelectSymbol(SymbolViewModel? symbol)
+    {
+        // 以前の選択を解除
+        if (SelectedSymbol.Value != null)
+        {
+            SelectedSymbol.Value.IsSelected.Value = false;
+        }
+
+        SelectedSymbol.Value = symbol;
+
+        // 新しい選択を設定
+        if (SelectedSymbol.Value != null)
+        {
+            SelectedSymbol.Value.IsSelected.Value = true;
         }
     }
 
@@ -69,7 +98,10 @@ public class EditorViewModel : IDisposable
         if (symbolDef == null) return;
 
         // 中心座標から左上座標を計算
-        double size = DefaultSymbolSize;
+        // 配置時は GlobalScale を考慮してサイズ計算すべきだが、ここでは基準サイズで計算し
+        // 表示時にスケールが適用される形とする。
+        // 配置位置のクランプ計算にも GlobalScale を考慮するとより親切だが、一旦基準サイズで行う。
+        double size = DefaultSymbolSize; 
         double x = center.X - (size / 2);
         double y = center.Y - (size / 2);
 
@@ -88,11 +120,12 @@ public class EditorViewModel : IDisposable
         // Model 生成
         var newSymbol = new Symbol(Guid.NewGuid().ToString(), SelectedSymbolType.Value, position)
         {
-            Scale = 1.0, // View側でサイズを制御するためスケールは1.0
+            Scale = 1.0, // 個別スケールは初期値1.0
         };
 
         // ViewModel 生成して追加
-        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource);
+        // GlobalSymbolScale を渡す
+        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource, GlobalSymbolScale);
         targetLayerVM.Symbols.Add(newSymbolVM);
 
         // 注意: 本来は ViewModel の変更を検知して Model に反映する仕組みが必要だが、
@@ -106,12 +139,28 @@ public class EditorViewModel : IDisposable
     /// <summary>
     /// Model の LayerBase から適切な LayerViewModel を生成する。
     /// </summary>
-    private static LayerViewModelBase CreateLayerViewModel(LayerBase layer) => layer switch
+    private LayerViewModelBase CreateLayerViewModel(LayerBase layer)
     {
-        ImageLayer imageLayer => new ImageLayerViewModel(imageLayer),
-        SymbolLayer symbolLayer => new SymbolLayerViewModel(symbolLayer),
-        _ => throw new ArgumentException($"Unknown layer type: {layer.GetType().Name}")
-    };
+        switch (layer)
+        {
+            case ImageLayer imageLayer:
+                return new ImageLayerViewModel(imageLayer);
+
+            case SymbolLayer symbolLayer:
+                var vm = new SymbolLayerViewModel(symbolLayer);
+                // 既存の記号を ViewModel 化して追加
+                foreach (var s in symbolLayer.Symbols)
+                {
+                    var def = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == s.SymbolType);
+                    var imageSource = def?.ImageSource ?? string.Empty; // 定義が見つからない場合は空（非表示）
+                    vm.Symbols.Add(new SymbolViewModel(s, imageSource, GlobalSymbolScale));
+                }
+                return vm;
+
+            default:
+                throw new ArgumentException($"Unknown layer type: {layer.GetType().Name}");
+        }
+    }
 
     /// <summary>
     /// 既定の記号定義一覧を生成する。
@@ -140,5 +189,7 @@ public class EditorViewModel : IDisposable
         }
         SelectedTool.Dispose();
         SelectedSymbolType.Dispose();
+        GlobalSymbolScale.Dispose();
+        SelectedSymbol.Dispose();
     }
 }
