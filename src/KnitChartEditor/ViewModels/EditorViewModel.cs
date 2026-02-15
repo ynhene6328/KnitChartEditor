@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Media;
 using KnitChartEditor.Models;
 using Reactive.Bindings;
 
@@ -43,6 +44,9 @@ public class EditorViewModel : IDisposable
     /// <summary>現在選択中の記号</summary>
     public ReactivePropertySlim<SymbolViewModel?> SelectedSymbol { get; }
 
+    /// <summary>複数選択中の記号の一覧</summary>
+    public ObservableCollection<SymbolViewModel> SelectedSymbols { get; }
+
     /// <summary>ビューポートの表示倍率（全体ズーム）</summary>
     public ReactivePropertySlim<double> ViewportScale { get; }
 
@@ -59,6 +63,7 @@ public class EditorViewModel : IDisposable
         
         GlobalSymbolScale = new ReactivePropertySlim<double>(1.0);
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
+        SelectedSymbols = [];
 
         ViewportScale = new ReactivePropertySlim<double>(1.0);
         ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
@@ -75,18 +80,77 @@ public class EditorViewModel : IDisposable
     /// </summary>
     public void SelectSymbol(SymbolViewModel? symbol)
     {
-        // 以前の選択を解除
-        if (SelectedSymbol.Value != null)
+        ClearSelection();
+        if (symbol != null)
         {
-            SelectedSymbol.Value.IsSelected.Value = false;
+            AddToSelection(symbol);
         }
+    }
 
-        SelectedSymbol.Value = symbol;
-
-        // 新しい選択を設定
-        if (SelectedSymbol.Value != null)
+    /// <summary>
+    /// 選択状態をクリアする。
+    /// </summary>
+    public void ClearSelection()
+    {
+        foreach (var symbol in SelectedSymbols)
         {
-            SelectedSymbol.Value.IsSelected.Value = true;
+            symbol.IsSelected.Value = false;
+            // オーバーレイ色をリセット
+            symbol.DisplayOverlayColor.Value = Colors.Transparent;
+        }
+        SelectedSymbols.Clear();
+        SelectedSymbol.Value = null;
+    }
+
+    /// <summary>
+    /// 記号を選択状態に追加する。
+    /// </summary>
+    public void AddToSelection(SymbolViewModel symbol)
+    {
+        if (SelectedSymbols.Contains(symbol))
+            return;
+
+        SelectedSymbols.Add(symbol);
+        symbol.IsSelected.Value = true;
+        // オーバーレイ色を黄色に設定（選択状態の表現）
+        symbol.DisplayOverlayColor.Value = Color.FromArgb(255, 255, 255, 0);
+        
+        // 最後に選択された記号を SelectedSymbol に設定
+        SelectedSymbol.Value = symbol;
+    }
+
+    /// <summary>
+    /// 記号を選択状態から削除する。
+    /// </summary>
+    public void RemoveFromSelection(SymbolViewModel symbol)
+    {
+        if (!SelectedSymbols.Contains(symbol))
+            return;
+
+        SelectedSymbols.Remove(symbol);
+        symbol.IsSelected.Value = false;
+        // オーバーレイ色をリセット
+        symbol.DisplayOverlayColor.Value = Colors.Transparent;
+
+        // 削除した記号が SelectedSymbol だった場合は別の記号に変更
+        if (SelectedSymbol.Value == symbol)
+        {
+            SelectedSymbol.Value = SelectedSymbols.Count > 0 ? SelectedSymbols[^1] : null;
+        }
+    }
+
+    /// <summary>
+    /// 記号の選択状態をトグルする（選択されていれば解除、されていなければ追加）。
+    /// </summary>
+    public void ToggleSelection(SymbolViewModel symbol)
+    {
+        if (SelectedSymbols.Contains(symbol))
+        {
+            RemoveFromSelection(symbol);
+        }
+        else
+        {
+            AddToSelection(symbol);
         }
     }
 

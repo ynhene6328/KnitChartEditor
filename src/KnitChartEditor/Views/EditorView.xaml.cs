@@ -14,7 +14,7 @@ public partial class EditorView : UserControl
 
     private bool _isDragging;
     private Point _lastMousePosition;
-    private SymbolViewModel? _draggingSymbol;
+    private List<SymbolViewModel> _draggingSymbols = [];
 
     private bool _isPanning;
     private Point _lastPanPoint;
@@ -130,16 +130,41 @@ public partial class EditorView : UserControl
                 }),
                 new System.Windows.Media.PointHitTestParameters(screenPoint));
 
-            vm.SelectSymbol(hitSymbol);
+            // Ctrl キーまたは Shift キーの状態を確認
+            bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            bool isShiftPressed = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
             if (hitSymbol != null)
             {
+                // 複数選択モード
+                if (isCtrlPressed)
+                {
+                    // Ctrl+クリック：トグル（追加/削除）
+                    vm.ToggleSelection(hitSymbol);
+                }
+                else if (isShiftPressed && vm.SelectedSymbols.Count > 0)
+                {
+                    // Shift+クリック：範囲選択（簡易実装：最後の選択から現在のクリック対象までのZ順）
+                    // 本来は別の選択方法もあるが、ここでは単に複数選択に追加
+                    vm.AddToSelection(hitSymbol);
+                }
+                else
+                {
+                    // 通常クリック：単一選択に置き換え
+                    vm.SelectSymbol(hitSymbol);
+                }
+
                 _isDragging = true;
-                _draggingSymbol = hitSymbol;
+                _draggingSymbols = [..vm.SelectedSymbols];
                 // ドラッグ開始座標は論理座標で保存
-                _lastMousePosition = logicPoint; 
+                _lastMousePosition = logicPoint;
                 ((IInputElement)sender).CaptureMouse();
                 e.Handled = true;
+            }
+            else
+            {
+                // 空ファイル領域のクリック：選択をクリア
+                vm.ClearSelection();
             }
         }
     }
@@ -159,17 +184,21 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (_isDragging && _draggingSymbol != null)
+        if (_isDragging && _draggingSymbols.Count > 0)
         {
             // 論理座標での移動量計算
             var currentLogicPos = e.GetPosition(LayersControl);
             var offset = currentLogicPos - _lastMousePosition;
 
-            var newPos = new Point(_draggingSymbol.Position.Value.X + offset.X,
-                                   _draggingSymbol.Position.Value.Y + offset.Y);
+            // 選択中の全シンボルを移動
+            foreach (var symbol in _draggingSymbols)
+            {
+                var newPos = new Point(symbol.Position.Value.X + offset.X,
+                                       symbol.Position.Value.Y + offset.Y);
+                symbol.Position.Value = newPos;
+                symbol.SyncToModel();
+            }
 
-            _draggingSymbol.Position.Value = newPos;
-            _draggingSymbol.SyncToModel();
             _lastMousePosition = currentLogicPos;
         }
     }
@@ -185,7 +214,7 @@ public partial class EditorView : UserControl
         else if (_isDragging)
         {
             _isDragging = false;
-            _draggingSymbol = null;
+            _draggingSymbols.Clear();
             element.ReleaseMouseCapture();
         }
     }
