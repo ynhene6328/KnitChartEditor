@@ -6,25 +6,50 @@
     <UserControl.Resources>
         <!-- 画像レイヤーのテンプレート -->
         <DataTemplate DataType="{x:Type vm:ImageLayerViewModel}">
-            <Canvas Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
-                <Canvas.Resources>
+            <Grid x:Name="LayerRoot" Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
+                <Grid.Resources>
                     <views:BindingProxy x:Key="ImageProxy" Data="{Binding}" />
-                </Canvas.Resources>
-                <Image Canvas.Left="{Binding Position.Value.X}"
-                       Canvas.Top="{Binding Position.Value.Y}"
-                       Opacity="{Binding Opacity.Value}">
-                    <Image.Style>
-                        <Style TargetType="Image">
-                            <Setter Property="Source" Value="{Binding ImagePath.Value, TargetNullValue={x:Null}}" />
+                </Grid.Resources>
+
+                <!-- 画像表示エリア -->
+                <Canvas>
+                    <Image Canvas.Left="{Binding Position.Value.X}"
+                           Canvas.Top="{Binding Position.Value.Y}"
+                           Opacity="{Binding Opacity.Value}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Source" Value="{Binding ImagePath.Value, TargetNullValue={x:Null}}" />
+                            </Style>
+                        </Image.Style>
+                        <Image.LayoutTransform>
+                            <ScaleTransform
+                                ScaleX="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}"
+                                ScaleY="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}" />
+                        </Image.LayoutTransform>
+                    </Image>
+                </Canvas>
+
+                <!-- 画像選択ボタン（画像未設定時のみ表示） -->
+                <Button Content="背景画像を選択"
+                        Command="{Binding SelectImageCommand}"
+                        CommandParameter="{Binding ElementName=LayerRoot}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Padding="10,5">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImagePath.Value}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ImagePath.Value}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
-                    </Image.Style>
-                    <Image.LayoutTransform>
-                        <ScaleTransform
-                            ScaleX="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}"
-                            ScaleY="{Binding Data.Scale.Value, Source={StaticResource ImageProxy}}" />
-                    </Image.LayoutTransform>
-                </Image>
-            </Canvas>
+                    </Button.Style>
+                </Button>
+            </Grid>
         </DataTemplate>
 
         <!-- 記号レイヤーのテンプレート -->
