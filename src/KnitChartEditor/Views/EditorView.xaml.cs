@@ -14,8 +14,9 @@ public partial class EditorView : UserControl
 
     private bool _isDragging;
     private Point _lastMousePosition;
-    private List<SymbolViewModel> _draggingSymbols = [];
-
+    private Point _lastMouseDownPosition;
+    private bool _isFirstDragMove;
+    private SymbolViewModel? _statusChangedSymbol = null;
     private bool _isPanning;
     private Point _lastPanPoint;
 
@@ -64,13 +65,36 @@ public partial class EditorView : UserControl
             e.Handled = true;
         }
     }
+    private SymbolViewModel? GetHitSymbol(object sender, MouseEventArgs e){
+        var rootElement = (FrameworkElement)sender;
+        SymbolViewModel? hitSymbol = null;
+        // ヒットテスト実行
+        var screenPoint = e.GetPosition(rootElement);
+
+        System.Windows.Media.VisualTreeHelper.HitTest(
+            rootElement,
+            null, 
+            new System.Windows.Media.HitTestResultCallback(result =>
+            {
+                if (result.VisualHit is System.Windows.Shapes.Rectangle rect &&
+                    FindAncestorDataContext<SymbolViewModel>(rect) is SymbolViewModel symbolVM)
+                {
+                    if (IsPixelVisible(rect, screenPoint, rootElement))
+                    {
+                        hitSymbol = symbolVM;
+                        return System.Windows.Media.HitTestResultBehavior.Stop;
+                    }
+                }
+                return System.Windows.Media.HitTestResultBehavior.Continue;
+            }),
+            new System.Windows.Media.PointHitTestParameters(screenPoint));
+        return hitSymbol;
+    }
 
     private void OnCanvasMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is not EditorViewModel vm) return;
         if (_isPanning) return;
-
-        var rootElement = (FrameworkElement)sender;
 
         // 論理座標取得（LayersControlに対する座標を取得することで、RenderTransformの逆変換を利用）
         var logicPoint = e.GetPosition(LayersControl);
@@ -101,63 +125,28 @@ public partial class EditorView : UserControl
         // 選択ツールの場合
         if (vm.SelectedTool.Value == EditorTool.Select)
         {
-            SymbolViewModel? hitSymbol = null;
-
-            // ヒットテスト実行
-            // LayersControl に対してヒットテストを行うと論理座標系で行われる？
-            // VisualTreeHelper.HitTest(reference, point) の point は reference 上の座標。
-            // LayersControl を reference にすれば論理座標でヒットテスト可能。
-            
-            // しかし sender (Border) から始めたほうが確実（Transform含む）。
-            // HitTest の point パラメータは rootElement 上の座標。
-            var screenPoint = e.GetPosition(rootElement);
-
-            System.Windows.Media.VisualTreeHelper.HitTest(
-                rootElement,
-                null, 
-                new System.Windows.Media.HitTestResultCallback(result =>
-                {
-                    if (result.VisualHit is System.Windows.Shapes.Rectangle rect &&
-                        FindAncestorDataContext<SymbolViewModel>(rect) is SymbolViewModel symbolVM)
-                    {
-                        if (IsPixelVisible(rect, screenPoint, rootElement))
-                        {
-                            hitSymbol = symbolVM;
-                            return System.Windows.Media.HitTestResultBehavior.Stop;
-                        }
-                    }
-                    return System.Windows.Media.HitTestResultBehavior.Continue;
-                }),
-                new System.Windows.Media.PointHitTestParameters(screenPoint));
+            var hitSymbol = GetHitSymbol(sender, e);
 
             // Ctrl キーまたは Shift キーの状態を確認
             bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
-            bool isShiftPressed = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
             if (hitSymbol != null)
             {
-                // 複数選択モード
-                if (isCtrlPressed)
+                // Ctrl キーが押されていない場合、既存の選択をクリア
+                if (!isCtrlPressed && !vm.SelectedSymbols.Contains(hitSymbol))
                 {
-                    // Ctrl+クリック：トグル（追加/削除）
-                    vm.ToggleSelection(hitSymbol);
+                    vm.ClearSelection();
                 }
-                else if (isShiftPressed && vm.SelectedSymbols.Count > 0)
-                {
-                    // Shift+クリック：範囲選択（簡易実装：最後の選択から現在のクリック対象までのZ順）
-                    // 本来は別の選択方法もあるが、ここでは単に複数選択に追加
-                    vm.AddToSelection(hitSymbol);
-                }
-                else
-                {
-                    // 通常クリック：単一選択に置き換え
-                    vm.SelectSymbol(hitSymbol);
-                }
-
+                
+                // クリックされたシンボルを選択状態にする
+                var added = vm.AddToSelection(hitSymbol);
+                if(added) _statusChangedSymbol = hitSymbol;
                 _isDragging = true;
-                _draggingSymbols = [..vm.SelectedSymbols];
+                _isFirstDragMove = true;
+                
                 // ドラッグ開始座標は論理座標で保存
                 _lastMousePosition = logicPoint;
+                _lastMouseDownPosition = logicPoint;
                 ((IInputElement)sender).CaptureMouse();
                 e.Handled = true;
             }
@@ -184,21 +173,55 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (_isDragging && _draggingSymbols.Count > 0)
+        if (_isDragging && vm.SelectedSymbols.Count > 0)
         {
             // 論理座標での移動量計算
             var currentLogicPos = e.GetPosition(LayersControl);
-            var offset = currentLogicPos - _lastMousePosition;
 
-            // 選択中の全シンボルを移動
-            foreach (var symbol in _draggingSymbols)
+            // Ctrl キーまたは Shift キーの状態を確認
+            bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            bool isShiftPressed = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+
+            if(isShiftPressed)
+            {
+                var totalOffset = currentLogicPos - _lastMouseDownPosition;
+                double absX = Math.Abs(totalOffset.X);
+                double absY = Math.Abs(totalOffset.Y);
+
+                if (absX > absY)
+                {
+                    currentLogicPos.Y = _lastMouseDownPosition.Y; // Y方向の移動を制限
+                }
+                else
+                {
+                    currentLogicPos.X = _lastMouseDownPosition.X; // X方向の移動を制限
+                }
+            }
+            var offset = currentLogicPos - _lastMousePosition;
+            var moveFlag = offset.X != 0 && offset.Y != 0;
+
+            // Ctrl+ドラッグ：最初の移動イベントでコピーを実行し、その後は貼り付けたシンボルを移動
+            if (isCtrlPressed && _isFirstDragMove && moveFlag)
+            {
+                vm.CopySelectedSymbols();
+                var pastedSymbols = vm.PasteSymbols(0, 0);
+                
+                vm.ClearSelection();
+                foreach (var symbol in pastedSymbols)
+                {
+                    vm.AddToSelection(symbol);
+                }
+            }
+            if(moveFlag) _isFirstDragMove = false;
+            
+            foreach (var symbol in vm.SelectedSymbols)
             {
                 var newPos = new Point(symbol.Position.Value.X + offset.X,
-                                       symbol.Position.Value.Y + offset.Y);
+                                        symbol.Position.Value.Y + offset.Y);
                 symbol.Position.Value = newPos;
                 symbol.SyncToModel();
             }
-
+            
             _lastMousePosition = currentLogicPos;
         }
     }
@@ -213,10 +236,22 @@ public partial class EditorView : UserControl
         }
         else if (_isDragging)
         {
-            _isDragging = false;
-            _draggingSymbols.Clear();
+            if(_lastMouseDownPosition == e.GetPosition(LayersControl))
+            {
+                var vm = (EditorViewModel)DataContext;
+                if(vm.SelectedSymbols.Count > 0){
+                    var hitSymbol = GetHitSymbol(sender, e);
+                    // 注意：ButtonDown時に未選択→選択に変化したシンボルは状態を維持する
+                    if (hitSymbol != null && hitSymbol != _statusChangedSymbol && vm.SelectedSymbols.Contains(hitSymbol)){
+                        vm.ToggleSelection(hitSymbol);
+                    }
+                }
+            }
             element.ReleaseMouseCapture();
         }
+        _isDragging = false;
+        _isFirstDragMove = false;
+        _statusChangedSymbol = null;
     }
 
     /// <summary>
@@ -280,5 +315,42 @@ public partial class EditorView : UserControl
             element = System.Windows.Media.VisualTreeHelper.GetParent(element) as FrameworkElement;
         }
         return null;
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+
+        var isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+
+        if (isCtrlPressed && e.Key == Key.C)
+        {
+            // Ctrl+C：コピー
+            vm.CopySelectedSymbols();
+            e.Handled = true;
+        }
+        else if (isCtrlPressed && e.Key == Key.V)
+        {
+            // Ctrl+V：貼り付け
+            var pastedSymbols = vm.PasteSymbols();
+
+            // 貼り付けられたシンボルを選択状態に変更
+            // コピー元のシンボルを_draggingSymbolsから削除し、
+            // 貼り付けられたシンボルを追加
+            vm.ClearSelection();
+
+            foreach (var symbol in pastedSymbols)
+            {
+                vm.AddToSelection(symbol);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete)
+        {
+            // Del：削除
+            vm.DeleteSelectedSymbols();
+            e.Handled = true;
+        }
     }
 }

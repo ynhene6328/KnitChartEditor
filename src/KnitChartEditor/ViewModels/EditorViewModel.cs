@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using KnitChartEditor.Models;
 using Reactive.Bindings;
 
@@ -105,10 +107,10 @@ public class EditorViewModel : IDisposable
     /// <summary>
     /// 記号を選択状態に追加する。
     /// </summary>
-    public void AddToSelection(SymbolViewModel symbol)
+    public bool AddToSelection(SymbolViewModel symbol)
     {
         if (SelectedSymbols.Contains(symbol))
-            return;
+            return false;
 
         SelectedSymbols.Add(symbol);
         symbol.IsSelected.Value = true;
@@ -117,6 +119,7 @@ public class EditorViewModel : IDisposable
         
         // 最後に選択された記号を SelectedSymbol に設定
         SelectedSymbol.Value = symbol;
+        return true;
     }
 
     /// <summary>
@@ -254,6 +257,147 @@ public class EditorViewModel : IDisposable
         ];
     }
 
+    /// <summary>
+    /// 選択中の記号をクリップボードにコピーする。
+    /// </summary>
+    public void CopySelectedSymbols()
+    {
+        if (SelectedSymbols.Count == 0)
+            return;
+
+        // コピー対象のシンボルデータを収集
+        var symbolDataList = new List<SymbolClipboardData>();
+        foreach (var symbol in SelectedSymbols)
+        {
+            symbolDataList.Add(new SymbolClipboardData
+            {
+                SymbolType = symbol.SymbolType,
+                Position = symbol.Position.Value,
+                Rotation = symbol.Rotation.Value,
+                Scale = symbol.Scale.Value,
+                FlipH = symbol.FlipH.Value,
+                FlipV = symbol.FlipV.Value,
+                SymbolColor = symbol.SymbolColor.Value,
+            });
+        }
+
+        // JSON形式でシリアライズ
+        var options = new JsonSerializerOptions { WriteIndented = false };
+        var json = JsonSerializer.Serialize(symbolDataList, options);
+
+        // クリップボードに設定（WPF標準）
+        System.Windows.Clipboard.SetText(json);
+    }
+
+    /// <summary>
+    /// クリップボードからシンボルを貼り付ける。
+    /// Ctrl+V後は、コピー元のシンボルは_draggingSymbolsから削除され、
+    /// 貼り付けられたシンボルが_draggingSymbolsに追加される。
+    /// </summary>
+    public List<SymbolViewModel> PasteSymbols(double offsetX = 10, double offsetY = 10)
+    {
+        var pastedSymbols = new List<SymbolViewModel>();
+
+        try
+        {
+            string json = System.Windows.Clipboard.GetText();
+            if (string.IsNullOrEmpty(json))
+                return pastedSymbols;
+
+            // JSONをデシリアライズ
+            var symbolDataList = JsonSerializer.Deserialize<List<SymbolClipboardData>>(json);
+            if (symbolDataList == null || symbolDataList.Count == 0)
+                return pastedSymbols;
+
+            // 編集対象のレイヤー
+            var targetLayerVM = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+            if (targetLayerVM == null)
+                return pastedSymbols;
+
+            // シンボル定義の取得用ロジック
+            var layerModel = _document.Layers.FirstOrDefault(l => l.Id == targetLayerVM.Id) as SymbolLayer;
+            if (layerModel == null)
+                return pastedSymbols;
+
+            // シンボルを貼り付ける
+            foreach (var symbolData in symbolDataList)
+            {
+                // クリップボードの位置から少しオフセットして配置（重ならないように）
+                var newPosition = new Point(symbolData.Position.X + offsetX, symbolData.Position.Y + offsetY);
+
+                // Model を生成
+                var newSymbol = new Symbol(
+                    Guid.NewGuid().ToString(),
+                    symbolData.SymbolType,
+                    newPosition)
+                {
+                    Rotation = symbolData.Rotation,
+                    Scale = symbolData.Scale,
+                    FlipH = symbolData.FlipH,
+                    FlipV = symbolData.FlipV,
+                    Color = symbolData.SymbolColor,
+                };
+
+                // ViewModel を生成
+                var symbolDef = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == symbolData.SymbolType);
+                var imageSource = symbolDef?.ImageSource ?? string.Empty;
+                var newSymbolVM = new SymbolViewModel(newSymbol, imageSource, GlobalSymbolScale);
+
+                // コレクションに追加
+                targetLayerVM.Symbols.Add(newSymbolVM);
+                layerModel.Symbols.Add(newSymbol);
+
+                pastedSymbols.Add(newSymbolVM);
+            }
+        }
+        catch
+        {
+            // クリップボード形式が異なる場合など、エラーは無視
+        }
+
+        return pastedSymbols;
+    }
+
+    /// <summary>
+    /// 選択中の記号を削除する。
+    /// </summary>
+    public void DeleteSelectedSymbols()
+    {
+        if (SelectedSymbols.Count == 0)
+            return;
+
+        // 削除対象のシンボルをコピー（イテレーション中の削除を避けるため）
+        var symbolsToDelete = SelectedSymbols.ToList();
+
+        foreach (var symbol in symbolsToDelete)
+        {
+            // すべてのレイヤーからシンボルを削除
+            foreach (var layer in Layers.OfType<SymbolLayerViewModel>())
+            {
+                if (layer.Symbols.Contains(symbol))
+                {
+                    layer.Symbols.Remove(symbol);
+                    symbol.Dispose();
+
+                    // Model からも削除
+                    if (_document.Layers.FirstOrDefault(l => l.Id == layer.Id) is SymbolLayer layerModel)
+                    {
+                        var modelToRemove = layerModel.Symbols.FirstOrDefault(s => s.Id == symbol.Id);
+                        if (modelToRemove != null)
+                        {
+                            layerModel.Symbols.Remove(modelToRemove);
+                        }
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        // 選択状態をクリア
+        ClearSelection();
+    }
+
     public void Dispose()
     {
         foreach (var layer in Layers)
@@ -265,4 +409,31 @@ public class EditorViewModel : IDisposable
         GlobalSymbolScale.Dispose();
         SelectedSymbol.Dispose();
     }
+}
+
+/// <summary>
+/// クリップボードに保存するシンボルのデータ構造。
+/// </summary>
+internal class SymbolClipboardData
+{
+    [JsonPropertyName("symbolType")]
+    public SymbolType SymbolType { get; set; }
+
+    [JsonPropertyName("position")]
+    public Point Position { get; set; }
+
+    [JsonPropertyName("rotation")]
+    public double Rotation { get; set; }
+
+    [JsonPropertyName("scale")]
+    public double Scale { get; set; }
+
+    [JsonPropertyName("flipH")]
+    public bool FlipH { get; set; }
+
+    [JsonPropertyName("flipV")]
+    public bool FlipV { get; set; }
+
+    [JsonPropertyName("color")]
+    public Color SymbolColor { get; set; }
 }
