@@ -24,9 +24,6 @@ public class Symbol
     /// <summary>回転角度（度数法）</summary>
     public double Rotation { get; set; }
 
-    /// <summary>スケール</summary>
-    public double Scale { get; set; } = 1.0;
-
     /// <summary>水平反転</summary>
     public bool FlipH { get; set; }
 

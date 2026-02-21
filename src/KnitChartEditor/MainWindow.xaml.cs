@@ -92,6 +92,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnAdjustBackgroundToolChecked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (DataContext is EditorViewModel vm)
+        {
+            vm.SelectedTool.Value = EditorTool.AdjustBackground;
+            StatusText.Text = "背景位置調整ツール";
+        }
+    }
+
     private void OnSymbolTypeChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;

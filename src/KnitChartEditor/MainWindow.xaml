@@ -42,6 +42,10 @@
                              Checked="OnRepeatToolChecked"
                              Style="{StaticResource {x:Type ToggleButton}}"
                              Padding="8,4" />
+                <RadioButton Content="背景位置" GroupName="Tool"
+                             Checked="OnAdjustBackgroundToolChecked"
+                             Style="{StaticResource {x:Type ToggleButton}}"
+                             Padding="8,4" />
                 <Separator />
                 <TextBlock Text="記号: " VerticalAlignment="Center" Margin="4,0" />
                 <ComboBox ItemsSource="{Binding SymbolDefinitions}"
@@ -61,8 +65,8 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Separator />
-                <TextBlock Text="全体サイズ: " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="0.5" Maximum="5.0" Value="{Binding GlobalSymbolScale.Value}"
+                <TextBlock Text="背景サイズ: " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="0.1" Maximum="5.0" Value="{Binding BackgroundImageScale.Value, FallbackValue=1.0}"
                         AutoToolTipPlacement="TopLeft" TickFrequency="0.1" IsSnapToTickEnabled="True"
                         VerticalAlignment="Center" />
                 <Separator />

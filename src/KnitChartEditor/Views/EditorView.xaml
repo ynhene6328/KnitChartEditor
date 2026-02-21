@@ -115,9 +115,6 @@
                                     <!-- 既存 Transform -->
                                     <Rectangle.RenderTransform>
                                         <TransformGroup>
-                                            <ScaleTransform
-                                                ScaleX="{Binding Data.DisplayScale.Value, Source={StaticResource SymbolProxy}}"
-                                                ScaleY="{Binding Data.DisplayScale.Value, Source={StaticResource SymbolProxy}}" />
                                             <RotateTransform
                                                 Angle="{Binding Data.Rotation.Value, Source={StaticResource SymbolProxy}}" />
                                         </TransformGroup>
@@ -240,8 +237,6 @@
                                             <!-- 変換 -->
                                             <Rectangle.RenderTransform>
                                                 <TransformGroup>
-                                                    <ScaleTransform ScaleX="{Binding Data.DisplayScale, Source={StaticResource VirtualSymbolProxy}}"
-                                                                    ScaleY="{Binding Data.DisplayScale, Source={StaticResource VirtualSymbolProxy}}" />
                                                     <RotateTransform Angle="{Binding Data.Rotation, Source={StaticResource VirtualSymbolProxy}}" />
                                                 </TransformGroup>
                                             </Rectangle.RenderTransform>

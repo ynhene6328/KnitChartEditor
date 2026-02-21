@@ -11,7 +11,6 @@ public class VirtualSymbolViewModel
 {
     public Point Position { get; }
     public double Rotation { get; }
-    public double DisplayScale { get; }
     public bool FlipH { get; }
     public bool FlipV { get; }
     public int ZIndex { get; }
@@ -23,7 +22,6 @@ public class VirtualSymbolViewModel
         Position = newPos;
         // 元のシンボルの回転に反復角度を加算
         Rotation = source.Rotation.Value + additionalRotation;
-        DisplayScale = source.DisplayScale.Value;
         FlipH = source.FlipH.Value;
         FlipV = source.FlipV.Value;
         ZIndex = source.ZIndex.Value - 1; // 実体より少し後ろに配置

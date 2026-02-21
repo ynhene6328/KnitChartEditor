@@ -22,6 +22,7 @@ public partial class EditorView : UserControl
     private bool _isPanning;
     private Point _lastPanPoint;
     private bool _isDraggingRepeatArea;
+    private bool _isAdjustingBackground;
 
     public void ExportToPng(string filePath)
     {
@@ -182,6 +183,20 @@ public partial class EditorView : UserControl
             return;
         }
 
+        // 背景位置調整ツールの場合
+        if (vm.SelectedTool.Value == EditorTool.AdjustBackground)
+        {
+            var imageLayer = vm.Layers.OfType<ImageLayerViewModel>().FirstOrDefault();
+            if (imageLayer != null && imageLayer.IsVisible.Value)
+            {
+                _isAdjustingBackground = true;
+                _lastMousePosition = logicPoint;
+                ((IInputElement)sender).CaptureMouse();
+                e.Handled = true;
+            }
+            return;
+        }
+
         // 選択ツールの場合
         if (vm.SelectedTool.Value == EditorTool.Select)
         {
@@ -240,6 +255,21 @@ public partial class EditorView : UserControl
             repeat.Center.Value = currentLogicPos;
             _lastMousePosition = currentLogicPos;
             return; // Center.SubscribeがUpdateVirtualSymbolsを呼ぶ
+        }
+
+        if (_isAdjustingBackground)
+        {
+            var currentLogicPos = e.GetPosition(LayersControl);
+            var offset = currentLogicPos - _lastMousePosition;
+            var imageLayer = vm.Layers.OfType<ImageLayerViewModel>().FirstOrDefault();
+            
+            if (imageLayer != null)
+            {
+                var oldPos = imageLayer.Position.Value;
+                imageLayer.Position.Value = new Point(oldPos.X + offset.X, oldPos.Y + offset.Y);
+            }
+            _lastMousePosition = currentLogicPos;
+            return;
         }
 
         if (_isDragging && vm.SelectedSymbols.Count > 0)
@@ -305,7 +335,7 @@ public partial class EditorView : UserControl
             _isPanning = false;
             element.ReleaseMouseCapture();
         }
-        else if (_isDragging || _isDraggingRepeatArea)
+        else if (_isDragging || _isDraggingRepeatArea || _isAdjustingBackground)
         {
             if (_isDragging && _lastMouseDownPosition == e.GetPosition(LayersControl))
             {
@@ -322,6 +352,7 @@ public partial class EditorView : UserControl
         }
         _isDragging = false;
         _isDraggingRepeatArea = false;
+        _isAdjustingBackground = false;
         _isFirstDragMove = false;
         _statusChangedSymbol = null;
     }

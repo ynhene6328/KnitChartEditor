@@ -18,13 +18,6 @@ public class SymbolViewModel : IDisposable
 
     public ReactivePropertySlim<Point> Position { get; }
     public ReactivePropertySlim<double> Rotation { get; }
-    public ReactivePropertySlim<double> Scale { get; }
-    
-    /// <summary>
-    /// 表示用のスケール（個別の Scale * 全体 GlobalScale）。
-    /// View はこちらをバインドする。
-    /// </summary>
-    public ReadOnlyReactivePropertySlim<double> DisplayScale { get; }
 
     public ReactivePropertySlim<bool> FlipH { get; }
     public ReactivePropertySlim<bool> FlipV { get; }
@@ -53,17 +46,13 @@ public class SymbolViewModel : IDisposable
     /// <summary>描画用の画像リソースパス</summary>
     public string ImageSource { get; }
 
-    public SymbolViewModel(Symbol model, string imageSource, IReadOnlyReactiveProperty<double> globalScale)
+    public SymbolViewModel(Symbol model, string imageSource)
     {
         _model = model;
         ImageSource = imageSource;
 
         Position = new ReactivePropertySlim<Point>(model.Position);
         Rotation = new ReactivePropertySlim<double>(model.Rotation);
-        Scale = new ReactivePropertySlim<double>(model.Scale);
-        
-        DisplayScale = Scale.CombineLatest(globalScale, (s, g) => s * g)
-                            .ToReadOnlyReactivePropertySlim();
 
         FlipH = new ReactivePropertySlim<bool>(model.FlipH);
         FlipV = new ReactivePropertySlim<bool>(model.FlipV);
@@ -99,7 +88,6 @@ public class SymbolViewModel : IDisposable
     {
         _model.Position = Position.Value;
         _model.Rotation = Rotation.Value;
-        _model.Scale = Scale.Value;
         _model.Color = SymbolColor.Value;
         _model.FlipH = FlipH.Value;
         _model.FlipV = FlipV.Value;
@@ -110,7 +98,6 @@ public class SymbolViewModel : IDisposable
     {
         Position.Dispose();
         Rotation.Dispose();
-        Scale.Dispose();
         FlipH.Dispose();
         FlipV.Dispose();
         ZIndex.Dispose();

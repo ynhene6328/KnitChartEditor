@@ -21,6 +21,9 @@ public enum EditorTool
 
     /// <summary>反復設定ツール（中心点や領域の編集）</summary>
     Repeat,
+
+    /// <summary>背景調整ツール（背景画像の移動・オフセット調整）</summary>
+    AdjustBackground,
 }
 
 /// <summary>
@@ -43,8 +46,8 @@ public class EditorViewModel : IDisposable
     /// <summary>利用可能な記号定義の一覧（ツールバー表示用）</summary>
     public ObservableCollection<SymbolDefinition> SymbolDefinitions { get; }
 
-    /// <summary>記号の全体スケール（0.1 ~ 3.0）</summary>
-    public ReactivePropertySlim<double> GlobalSymbolScale { get; }
+    /// <summary>背景画像のスケール（UIスライダーとのバインディング用）</summary>
+    public ReactivePropertySlim<double> BackgroundImageScale { get; }
 
     /// <summary>現在選択中の記号</summary>
     public ReactivePropertySlim<SymbolViewModel?> SelectedSymbol { get; }
@@ -75,7 +78,6 @@ public class EditorViewModel : IDisposable
         SelectedSymbolType = new ReactivePropertySlim<SymbolType>(SymbolType.Chain);
         SymbolDefinitions = new ObservableCollection<SymbolDefinition>(CreateDefaultSymbolDefinitions());
         
-        GlobalSymbolScale = new ReactivePropertySlim<double>(1.0);
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
         SelectedSymbols = [];
         ActiveRepeat = new ReactivePropertySlim<RepeatViewModel?>();
@@ -83,6 +85,36 @@ public class EditorViewModel : IDisposable
 
         ViewportScale = new ReactivePropertySlim<double>(1.0);
         ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
+        BackgroundImageScale = new ReactivePropertySlim<double>(1.0);
+
+        // 背景スケールがUIで変更されたら、画像レイヤーに反映する
+        BackgroundImageScale.Subscribe(newScale =>
+        {
+            var imageLayer = Layers.OfType<ImageLayerViewModel>().FirstOrDefault();
+            if (imageLayer != null)
+            {
+                var oldScale = imageLayer.Scale.Value;
+                if (oldScale == newScale || oldScale <= 0) return;
+
+                // 選択されたシンボルがあれば、それを基準に縮尺変更を行う
+                if (SelectedSymbol.Value != null)
+                {
+                    var center = SelectedSymbol.Value.Position.Value;
+                    var imgPos = imageLayer.Position.Value;
+
+                    // シンボル中心から画像原点へのベクトル（画像ローカル座標系・スケール適用前ベース）
+                    // 拡大率の変化によるシフト量を計算
+                    double ratio = newScale / oldScale;
+                    
+                    double newX = center.X - (center.X - imgPos.X) * ratio;
+                    double newY = center.Y - (center.Y - imgPos.Y) * ratio;
+
+                    imageLayer.Position.Value = new Point(newX, newY);
+                }
+
+                imageLayer.Scale.Value = newScale;
+            }
+        });
 
         InitializeFromDocument();
     }
@@ -100,6 +132,13 @@ public class EditorViewModel : IDisposable
         foreach (var layer in _document.Layers)
         {
             Layers.Add(CreateLayerViewModel(layer));
+        }
+
+        // 背景スケールの初期値を画像レイヤーから取得して同期
+        var initialImageLayer = Layers.OfType<ImageLayerViewModel>().FirstOrDefault();
+        if (initialImageLayer != null)
+        {
+            BackgroundImageScale.Value = initialImageLayer.Scale.Value;
         }
 
         // Model のリピートから ViewModel を生成
@@ -307,14 +346,10 @@ public class EditorViewModel : IDisposable
         var position = new Point(x, y);
 
         // Model 生成
-        var newSymbol = new Symbol(Guid.NewGuid().ToString(), SelectedSymbolType.Value, position)
-        {
-            Scale = 1.0, // 個別スケールは初期値1.0
-        };
+        var newSymbol = new Symbol(Guid.NewGuid().ToString(), SelectedSymbolType.Value, position);
 
         // ViewModel 生成して追加
-        // GlobalSymbolScale を渡す
-        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource, GlobalSymbolScale);
+        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource);
         targetLayerVM.Symbols.Add(newSymbolVM);
 
         // 注意: 本来は ViewModel の変更を検知して Model に反映する仕組みが必要だが、
@@ -344,7 +379,7 @@ public class EditorViewModel : IDisposable
                 {
                     var def = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == s.SymbolType);
                     var imageSource = def?.ImageSource ?? string.Empty; // 定義が見つからない場合は空（非表示）
-                    vm.Symbols.Add(new SymbolViewModel(s, imageSource, GlobalSymbolScale));
+                    vm.Symbols.Add(new SymbolViewModel(s, imageSource));
                 }
                 return vm;
 
@@ -389,7 +424,6 @@ public class EditorViewModel : IDisposable
                 SymbolType = symbol.SymbolType,
                 Position = symbol.Position.Value,
                 Rotation = symbol.Rotation.Value,
-                Scale = symbol.Scale.Value,
                 FlipH = symbol.FlipH.Value,
                 FlipV = symbol.FlipV.Value,
                 SymbolColor = symbol.SymbolColor.Value,
@@ -447,7 +481,6 @@ public class EditorViewModel : IDisposable
                     newPosition)
                 {
                     Rotation = symbolData.Rotation,
-                    Scale = symbolData.Scale,
                     FlipH = symbolData.FlipH,
                     FlipV = symbolData.FlipV,
                     Color = symbolData.SymbolColor,
@@ -456,7 +489,7 @@ public class EditorViewModel : IDisposable
                 // ViewModel を生成
                 var symbolDef = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == symbolData.SymbolType);
                 var imageSource = symbolDef?.ImageSource ?? string.Empty;
-                var newSymbolVM = new SymbolViewModel(newSymbol, imageSource, GlobalSymbolScale);
+                var newSymbolVM = new SymbolViewModel(newSymbol, imageSource);
 
                 // コレクションに追加
                 targetLayerVM.Symbols.Add(newSymbolVM);
@@ -528,10 +561,10 @@ public class EditorViewModel : IDisposable
         }
         SelectedTool.Dispose();
         SelectedSymbolType.Dispose();
-        GlobalSymbolScale.Dispose();
         SelectedSymbol.Dispose();
         ActiveRepeat.Dispose();
         IsExporting.Dispose();
+        BackgroundImageScale.Dispose();
     }
 }
 
@@ -548,9 +581,6 @@ internal class SymbolClipboardData
 
     [JsonPropertyName("rotation")]
     public double Rotation { get; set; }
-
-    [JsonPropertyName("scale")]
-    public double Scale { get; set; }
 
     [JsonPropertyName("flipH")]
     public bool FlipH { get; set; }
