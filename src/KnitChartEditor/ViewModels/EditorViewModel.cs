@@ -18,6 +18,9 @@ public enum EditorTool
 
     /// <summary>配置ツール（記号をキャンバス上に配置）</summary>
     Place,
+
+    /// <summary>反復設定ツール（中心点や領域の編集）</summary>
+    Repeat,
 }
 
 /// <summary>
@@ -55,6 +58,12 @@ public class EditorViewModel : IDisposable
     /// <summary>ビューポートの表示位置オフセット（パン）</summary>
     public ReactivePropertySlim<Point> ViewportOffset { get; }
 
+    /// <summary>反復定義のコレクション</summary>
+    public ObservableCollection<RepeatViewModel> Repeats { get; } = [];
+
+    /// <summary>現在アクティブな（編集対象の）反復設定</summary>
+    public ReactivePropertySlim<RepeatViewModel?> ActiveRepeat { get; }
+
     public EditorViewModel()
     {
         _document = KnitDocument.CreateNew();
@@ -66,6 +75,7 @@ public class EditorViewModel : IDisposable
         GlobalSymbolScale = new ReactivePropertySlim<double>(1.0);
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
         SelectedSymbols = [];
+        ActiveRepeat = new ReactivePropertySlim<RepeatViewModel?>();
 
         ViewportScale = new ReactivePropertySlim<double>(1.0);
         ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
@@ -75,6 +85,65 @@ public class EditorViewModel : IDisposable
         {
             Layers.Add(CreateLayerViewModel(layer));
         }
+
+        // Model のリピートから ViewModel を生成
+        foreach (var repeat in _document.Repeats)
+        {
+            Repeats.Add(new RepeatViewModel(repeat, GetSymbolsForRepeat));
+        }
+        if (Repeats.Count > 0)
+        {
+            ActiveRepeat.Value = Repeats[0];
+        }
+    }
+
+    private IEnumerable<SymbolViewModel> GetSymbolsForRepeat()
+    {
+        var targetLayerVM = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+        return targetLayerVM?.Symbols ?? Enumerable.Empty<SymbolViewModel>();
+    }
+
+    /// <summary>
+    /// 全ての反復定義に対して、仮想シンボルの再生成を要求する。
+    /// （記号の追加、移動、削除時などに呼ばれる）
+    /// </summary>
+    public void RequestUpdateRepeats()
+    {
+        foreach (var repeat in Repeats)
+        {
+            repeat.UpdateVirtualSymbols();
+        }
+    }
+
+    /// <summary>
+    /// 指定位置を中心に新しい円形反復を追加する
+    /// </summary>
+    public void AddRepeat(Point center)
+    {
+        var repeatModel = new Repeat(Guid.NewGuid().ToString(), RepeatType.CircularSector);
+        if (repeatModel.Source.Region is AnnularSectorRegion region)
+        {
+            region.Center = center;
+        }
+        else
+        {
+            repeatModel.Source.Region = new AnnularSectorRegion
+            {
+                Center = center,
+                StartAngle = 0,
+                SweepAngle = 30,
+                InnerRadius = 0,
+                OuterRadius = 1000
+            };
+        }
+        
+        _document.Repeats.Add(repeatModel);
+        
+        var repeatViewModel = new RepeatViewModel(repeatModel, GetSymbolsForRepeat);
+        Repeats.Add(repeatViewModel);
+        repeatViewModel.UpdateVirtualSymbols();
+        
+        ActiveRepeat.Value = repeatViewModel;
     }
 
     /// <summary>
@@ -210,6 +279,8 @@ public class EditorViewModel : IDisposable
         {
             layerModel.Symbols.Add(newSymbol);
         }
+
+        RequestUpdateRepeats();
     }
 
     /// <summary>
@@ -355,6 +426,11 @@ public class EditorViewModel : IDisposable
             // クリップボード形式が異なる場合など、エラーは無視
         }
 
+        if (pastedSymbols.Count > 0)
+        {
+            RequestUpdateRepeats();
+        }
+
         return pastedSymbols;
     }
 
@@ -396,6 +472,8 @@ public class EditorViewModel : IDisposable
 
         // 選択状態をクリア
         ClearSelection();
+
+        RequestUpdateRepeats();
     }
 
     public void Dispose()
@@ -408,6 +486,7 @@ public class EditorViewModel : IDisposable
         SelectedSymbolType.Dispose();
         GlobalSymbolScale.Dispose();
         SelectedSymbol.Dispose();
+        ActiveRepeat.Dispose();
     }
 }
 

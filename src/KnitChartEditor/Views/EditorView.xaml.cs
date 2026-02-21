@@ -19,6 +19,7 @@ public partial class EditorView : UserControl
     private SymbolViewModel? _statusChangedSymbol = null;
     private bool _isPanning;
     private Point _lastPanPoint;
+    private bool _isDraggingRepeatArea;
 
     private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -122,6 +123,27 @@ public partial class EditorView : UserControl
             return;
         }
 
+        // 反復設定ツールの場合
+        if (vm.SelectedTool.Value == EditorTool.Repeat)
+        {
+            if (vm.Repeats.Count == 0)
+            {
+                vm.AddRepeat(logicPoint);
+            }
+            else
+            {
+                var repeat = vm.Repeats[0];
+                repeat.Center.Value = logicPoint;
+                repeat.UpdateVirtualSymbols();
+            }
+            
+            _isDraggingRepeatArea = true;
+            _lastMousePosition = logicPoint;
+            ((IInputElement)sender).CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+
         // 選択ツールの場合
         if (vm.SelectedTool.Value == EditorTool.Select)
         {
@@ -173,6 +195,15 @@ public partial class EditorView : UserControl
             return;
         }
 
+        if (_isDraggingRepeatArea && vm.Repeats.Count > 0)
+        {
+            var currentLogicPos = e.GetPosition(LayersControl);
+            var repeat = vm.Repeats[0]; // TODO: 複数対応時は選択されたものにする
+            repeat.Center.Value = currentLogicPos;
+            _lastMousePosition = currentLogicPos;
+            return; // Center.SubscribeがUpdateVirtualSymbolsを呼ぶ
+        }
+
         if (_isDragging && vm.SelectedSymbols.Count > 0)
         {
             // 論理座標での移動量計算
@@ -222,6 +253,8 @@ public partial class EditorView : UserControl
                 symbol.SyncToModel();
             }
             
+            vm.RequestUpdateRepeats(); // 反復表示を同期
+            
             _lastMousePosition = currentLogicPos;
         }
     }
@@ -234,9 +267,9 @@ public partial class EditorView : UserControl
             _isPanning = false;
             element.ReleaseMouseCapture();
         }
-        else if (_isDragging)
+        else if (_isDragging || _isDraggingRepeatArea)
         {
-            if(_lastMouseDownPosition == e.GetPosition(LayersControl))
+            if (_isDragging && _lastMouseDownPosition == e.GetPosition(LayersControl))
             {
                 var vm = (EditorViewModel)DataContext;
                 if(vm.SelectedSymbols.Count > 0){
@@ -250,6 +283,7 @@ public partial class EditorView : UserControl
             element.ReleaseMouseCapture();
         }
         _isDragging = false;
+        _isDraggingRepeatArea = false;
         _isFirstDragMove = false;
         _statusChangedSymbol = null;
     }

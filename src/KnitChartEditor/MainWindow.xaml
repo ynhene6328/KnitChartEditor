@@ -33,6 +33,10 @@
                              Checked="OnPlaceToolChecked"
                              Style="{StaticResource {x:Type ToggleButton}}"
                              Padding="8,4" />
+                <RadioButton Content="反復" GroupName="Tool"
+                             Checked="OnRepeatToolChecked"
+                             Style="{StaticResource {x:Type ToggleButton}}"
+                             Padding="8,4" />
                 <Separator />
                 <TextBlock Text="記号: " VerticalAlignment="Center" Margin="4,0" />
                 <ComboBox ItemsSource="{Binding SymbolDefinitions}"
@@ -60,6 +64,18 @@
                 <TextBlock Text="回転: " VerticalAlignment="Center" Margin="4,0" />
                 <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding SelectedSymbol.Value.Rotation.Value}"
                         IsEnabled="{Binding SelectedSymbol.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
+                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
+                        VerticalAlignment="Center" />
+                <Separator />
+                <TextBlock Text="反復開始角: " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding ActiveRepeat.Value.StartAngle.Value}"
+                        IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
+                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
+                        VerticalAlignment="Center" />
+                <Separator />
+                <TextBlock Text="反復範囲: " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding ActiveRepeat.Value.SweepAngle.Value}"
+                        IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
                         AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
                         VerticalAlignment="Center" />
             </ToolBar>

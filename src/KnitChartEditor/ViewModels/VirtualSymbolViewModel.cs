@@ -1,0 +1,37 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace KnitChartEditor.ViewModels;
+
+/// <summary>
+/// 反復表示用の仮想シンボルViewModel。
+/// 編集不可であり、描画・表示用のプロパティのみを持つ。
+/// </summary>
+public class VirtualSymbolViewModel
+{
+    public Point Position { get; }
+    public double Rotation { get; }
+    public double DisplayScale { get; }
+    public bool FlipH { get; }
+    public bool FlipV { get; }
+    public int ZIndex { get; }
+    public Color Color { get; }
+    public string ImageSource { get; }
+
+    public VirtualSymbolViewModel(SymbolViewModel source, Point newPos, double additionalRotation)
+    {
+        Position = newPos;
+        // 元のシンボルの回転に反復角度を加算
+        Rotation = source.Rotation.Value + additionalRotation;
+        DisplayScale = source.DisplayScale.Value;
+        FlipH = source.FlipH.Value;
+        FlipV = source.FlipV.Value;
+        ZIndex = source.ZIndex.Value - 1; // 実体より少し後ろに配置
+        
+        // 元の色を少し半透明にして仮想コピーであることを明示
+        var sc = source.SymbolColor.Value;
+        Color = System.Windows.Media.Color.FromArgb(128, sc.R, sc.G, sc.B);
+        
+        ImageSource = source.ImageSource;
+    }
+}

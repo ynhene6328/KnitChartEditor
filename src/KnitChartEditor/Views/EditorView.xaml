@@ -128,15 +128,17 @@
             MouseWheel="OnCanvasMouseWheel"
             MouseMove="OnCanvasMouseMove"
             MouseDown="OnCanvasMouseDown">
-        <ItemsControl ItemsSource="{Binding Layers}" x:Name="LayersControl">
-            <ItemsControl.RenderTransform>
+        <Grid x:Name="TransformRoot">
+            <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform ScaleX="{Binding ViewportScale.Value}"
                                     ScaleY="{Binding ViewportScale.Value}" />
                     <TranslateTransform X="{Binding ViewportOffset.Value.X}"
                                         Y="{Binding ViewportOffset.Value.Y}" />
                 </TransformGroup>
-            </ItemsControl.RenderTransform>
+            </Grid.RenderTransform>
+
+            <ItemsControl ItemsSource="{Binding Layers}" x:Name="LayersControl">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Grid />
@@ -147,6 +149,85 @@
                     <Setter Property="Panel.ZIndex" Value="{Binding ZIndex.Value}" />
                 </Style>
             </ItemsControl.ItemContainerStyle>
-        </ItemsControl>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding Repeats}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Canvas />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:RepeatViewModel}">
+                        <Canvas>
+                            <Canvas.Resources>
+                                <views:BindingProxy x:Key="RepeatProxy" Data="{Binding}" />
+                            </Canvas.Resources>
+                            <!-- ガイドライン（角度や半径を示す線） -->
+                            <Path Stroke="Red" StrokeThickness="1" StrokeDashArray="4 4" Opacity="0.5"
+                                  Data="{Binding Data.GuideGeometry.Value, Source={StaticResource RepeatProxy}}" />
+
+                            <!-- 中心のハンドル -->
+                            <Ellipse Canvas.Left="{Binding Center.Value.X}"
+                                     Canvas.Top="{Binding Center.Value.Y}"
+                                     Width="10" Height="10"
+                                     Margin="-5,-5,0,0"
+                                     Fill="Red" Opacity="0.5" />
+
+                            <!-- 仮想シンボルの描画 -->
+                            <ItemsControl ItemsSource="{Binding VirtualSymbols}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding Position.X}" />
+                                        <Setter Property="Canvas.Top" Value="{Binding Position.Y}" />
+                                        <Setter Property="Panel.ZIndex" Value="{Binding ZIndex}" />
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:VirtualSymbolViewModel}">
+                                        <Rectangle Width="40" Height="40"
+                                                RenderTransformOrigin="0.5,0.5"
+                                                IsHitTestVisible="False">
+                                            <Rectangle.Resources>
+                                                <views:BindingProxy x:Key="VirtualSymbolProxy" Data="{Binding}" />
+                                            </Rectangle.Resources>
+                                            <!-- IsHitTestVisible="False" とすることで、実体と重なってもクリックを妨害しない -->
+                                            
+                                            <!-- 色 -->
+                                            <Rectangle.Fill>
+                                                <SolidColorBrush Color="{Binding Data.Color, Source={StaticResource VirtualSymbolProxy}}"/>
+                                            </Rectangle.Fill>
+
+                                            <!-- PNGをマスクとして使用 -->
+                                            <Rectangle.OpacityMask>
+                                                <ImageBrush Stretch="Uniform">
+                                                    <ImageBrush.ImageSource>
+                                                        <BitmapImage UriSource="{Binding Data.ImageSource, Source={StaticResource VirtualSymbolProxy}}" />
+                                                    </ImageBrush.ImageSource>
+                                                </ImageBrush>
+                                            </Rectangle.OpacityMask>
+
+                                            <!-- 変換 -->
+                                            <Rectangle.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform ScaleX="{Binding Data.DisplayScale, Source={StaticResource VirtualSymbolProxy}}"
+                                                                    ScaleY="{Binding Data.DisplayScale, Source={StaticResource VirtualSymbolProxy}}" />
+                                                    <RotateTransform Angle="{Binding Data.Rotation, Source={StaticResource VirtualSymbolProxy}}" />
+                                                </TransformGroup>
+                                            </Rectangle.RenderTransform>
+                                        </Rectangle>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Canvas>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
     </Border>
 </UserControl>

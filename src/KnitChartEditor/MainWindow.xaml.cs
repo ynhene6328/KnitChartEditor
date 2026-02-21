@@ -39,6 +39,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnRepeatToolChecked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (DataContext is EditorViewModel vm)
+        {
+            vm.SelectedTool.Value = EditorTool.Repeat;
+            StatusText.Text = "反復設定ツール";
+        }
+    }
+
     private void OnSymbolTypeChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
