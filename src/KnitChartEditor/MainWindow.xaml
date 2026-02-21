@@ -15,6 +15,11 @@
         <!-- メニューバー -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="ファイル(_F)">
+                <MenuItem Header="開く...(_O)" Click="OnOpenClick" />
+                <MenuItem Header="保存...(_S)" Click="OnSaveClick" />
+                <Separator />
+                <MenuItem Header="画像として出力...(_E)" Click="OnExportClick" />
+                <Separator />
                 <MenuItem Header="終了(_X)" Click="OnExitClick" />
             </MenuItem>
             <MenuItem Header="編集(_E)" />
@@ -89,6 +94,6 @@
         </StatusBar>
 
         <!-- 編集キャンバス -->
-        <views:EditorView DataContext="{Binding}" />
+        <views:EditorView x:Name="MainEditorView" DataContext="{Binding}" />
     </DockPanel>
 </Window>

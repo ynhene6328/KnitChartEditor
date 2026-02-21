@@ -7,7 +7,17 @@
     <UserControl.Resources>
         <!-- 画像レイヤーのテンプレート -->
         <DataTemplate DataType="{x:Type vm:ImageLayerViewModel}">
-            <Grid x:Name="LayerRoot" Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
+            <Grid x:Name="LayerRoot">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataContext.IsExporting.Value, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <Grid.Resources>
                     <views:BindingProxy x:Key="ImageProxy" Data="{Binding}" />
                 </Grid.Resources>
@@ -164,16 +174,29 @@
                             <Canvas.Resources>
                                 <views:BindingProxy x:Key="RepeatProxy" Data="{Binding}" />
                             </Canvas.Resources>
-                            <!-- ガイドライン（角度や半径を示す線） -->
-                            <Path Stroke="Red" StrokeThickness="1" StrokeDashArray="4 4" Opacity="0.5"
-                                  Data="{Binding Data.GuideGeometry.Value, Source={StaticResource RepeatProxy}}" />
+                            
+                            <Canvas>
+                                <Canvas.Style>
+                                    <Style TargetType="Canvas">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.IsExporting.Value, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Canvas.Style>
+                                <!-- ガイドライン（角度や半径を示す線） -->
+                                <Path Stroke="Red" StrokeThickness="1" StrokeDashArray="4 4" Opacity="0.5"
+                                      Data="{Binding Data.GuideGeometry.Value, Source={StaticResource RepeatProxy}}" />
 
-                            <!-- 中心のハンドル -->
-                            <Ellipse Canvas.Left="{Binding Center.Value.X}"
-                                     Canvas.Top="{Binding Center.Value.Y}"
-                                     Width="10" Height="10"
-                                     Margin="-5,-5,0,0"
-                                     Fill="Red" Opacity="0.5" />
+                                <!-- 中心のハンドル -->
+                                <Ellipse Canvas.Left="{Binding Center.Value.X}"
+                                         Canvas.Top="{Binding Center.Value.Y}"
+                                         Width="10" Height="10"
+                                         Margin="-5,-5,0,0"
+                                         Fill="Red" Opacity="0.5" />
+                            </Canvas>
 
                             <!-- 仮想シンボルの描画 -->
                             <ItemsControl ItemsSource="{Binding VirtualSymbols}">

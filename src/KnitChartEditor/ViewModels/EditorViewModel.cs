@@ -29,7 +29,7 @@ public enum EditorTool
 /// </summary>
 public class EditorViewModel : IDisposable
 {
-    private readonly KnitDocument _document;
+    private KnitDocument _document;
 
     /// <summary>レイヤーの ViewModel コレクション</summary>
     public ObservableCollection<LayerViewModelBase> Layers { get; } = [];
@@ -64,6 +64,9 @@ public class EditorViewModel : IDisposable
     /// <summary>現在アクティブな（編集対象の）反復設定</summary>
     public ReactivePropertySlim<RepeatViewModel?> ActiveRepeat { get; }
 
+    /// <summary>画像エクスポート中かどうか</summary>
+    public ReactivePropertySlim<bool> IsExporting { get; }
+
     public EditorViewModel()
     {
         _document = KnitDocument.CreateNew();
@@ -76,9 +79,22 @@ public class EditorViewModel : IDisposable
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
         SelectedSymbols = [];
         ActiveRepeat = new ReactivePropertySlim<RepeatViewModel?>();
+        IsExporting = new ReactivePropertySlim<bool>(false);
 
         ViewportScale = new ReactivePropertySlim<double>(1.0);
         ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
+
+        InitializeFromDocument();
+    }
+
+    private void InitializeFromDocument()
+    {
+        // 既存のコレクションをクリア
+        foreach (var layer in Layers) layer.Dispose();
+        Layers.Clear();
+        foreach (var repeat in Repeats) repeat.Dispose();
+        Repeats.Clear();
+        ClearSelection();
 
         // Model のレイヤーから ViewModel を生成
         foreach (var layer in _document.Layers)
@@ -91,9 +107,45 @@ public class EditorViewModel : IDisposable
         {
             Repeats.Add(new RepeatViewModel(repeat, GetSymbolsForRepeat));
         }
+
         if (Repeats.Count > 0)
         {
             ActiveRepeat.Value = Repeats[0];
+        }
+        
+        RequestUpdateRepeats();
+    }
+
+    /// <summary>
+    /// 現在のドキュメントをJSONファイルとして保存する
+    /// </summary>
+    public void SaveDocument(string filePath)
+    {
+        // 選択状態などを一旦ViewModelからModelへ同期させる必要がある場合はここで実行する
+        foreach (var layerVM in Layers.OfType<SymbolLayerViewModel>())
+        {
+            foreach (var symbolVM in layerVM.Symbols)
+            {
+                symbolVM.SyncToModel();
+            }
+        }
+
+        var options = new JsonSerializerOptions { WriteIndented = true };
+        string json = JsonSerializer.Serialize(_document, options);
+        System.IO.File.WriteAllText(filePath, json);
+    }
+
+    /// <summary>
+    /// JSONファイルからドキュメントを読み込む
+    /// </summary>
+    public void LoadDocument(string filePath)
+    {
+        string json = System.IO.File.ReadAllText(filePath);
+        var loadedDoc = JsonSerializer.Deserialize<KnitDocument>(json);
+        if (loadedDoc != null)
+        {
+            _document = loadedDoc;
+            InitializeFromDocument();
         }
     }
 
@@ -479,6 +531,7 @@ public class EditorViewModel : IDisposable
         GlobalSymbolScale.Dispose();
         SelectedSymbol.Dispose();
         ActiveRepeat.Dispose();
+        IsExporting.Dispose();
     }
 }
 

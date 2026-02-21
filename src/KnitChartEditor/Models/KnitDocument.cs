@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 
 namespace KnitChartEditor.Models;
 
@@ -9,10 +10,12 @@ namespace KnitChartEditor.Models;
 public class KnitDocument
 {
     /// <summary>レイヤーのコレクション</summary>
-    public ObservableCollection<LayerBase> Layers { get; } = [];
+    [JsonInclude]
+    public ObservableCollection<LayerBase> Layers { get; private set; } = [];
 
     /// <summary>反復定義のコレクション</summary>
-    public ObservableCollection<Repeat> Repeats { get; } = [];
+    [JsonInclude]
+    public ObservableCollection<Repeat> Repeats { get; private set; } = [];
 
     /// <summary>
     /// 新規ドキュメントを作成する。既定のレイヤー構成を持つ。

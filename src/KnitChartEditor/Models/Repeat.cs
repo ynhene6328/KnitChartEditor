@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Windows;
 
 namespace KnitChartEditor.Models;
@@ -23,6 +24,7 @@ public enum RegionType
 /// <summary>
 /// 「どこを反復するか」を定義する領域構造の基底クラス。
 /// </summary>
+[JsonDerivedType(typeof(AnnularSectorRegion), typeDiscriminator: "annular")]
 public abstract class RegionBase
 {
     public abstract RegionType RegionType { get; }
@@ -83,7 +85,7 @@ public class CircularSectorRepeatParameters
 public class Repeat
 {
     /// <summary>一意識別子</summary>
-    public string Id { get; }
+    public string Id { get; private set; }
 
     /// <summary>反復の種別</summary>
     public RepeatType RepeatType { get; set; }
@@ -102,4 +104,7 @@ public class Repeat
         Id = id;
         RepeatType = repeatType;
     }
+
+    // JSONデシリアライズ用
+    public Repeat() { Id = string.Empty; }
 }

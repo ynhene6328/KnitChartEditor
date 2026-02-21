@@ -1,6 +1,8 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 using KnitChartEditor.ViewModels;
 
 namespace KnitChartEditor.Views;
@@ -20,6 +22,42 @@ public partial class EditorView : UserControl
     private bool _isPanning;
     private Point _lastPanPoint;
     private bool _isDraggingRepeatArea;
+
+    public void ExportToPng(string filePath)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+
+        try
+        {
+            // エクスポート用UI（背景とガイドを隠す）を反映
+            vm.IsExporting.Value = true;
+            UpdateLayout();
+
+            // 描画サイズを判定（TransformRoot 自体のサイズ）
+            int width = (int)Math.Max(1, TransformRoot.ActualWidth);
+            int height = (int)Math.Max(1, TransformRoot.ActualHeight);
+
+            // RenderTargetBitmap生成
+            // 96 DPI でレンダリング
+            var rtb = new RenderTargetBitmap(width, height, 96d, 96d, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(TransformRoot);
+
+            // エンコードして保存
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(rtb));
+
+            using (var stream = File.Create(filePath))
+            {
+                encoder.Save(stream);
+            }
+        }
+        finally
+        {
+            // 表示を戻す
+            vm.IsExporting.Value = false;
+            UpdateLayout();
+        }
+    }
 
     private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
     {

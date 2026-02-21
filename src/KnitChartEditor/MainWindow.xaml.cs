@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using KnitChartEditor.Models;
 using KnitChartEditor.ViewModels;
 
@@ -12,6 +13,48 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    private void OnOpenClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+            DefaultExt = ".json"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            ViewModel.LoadDocument(dialog.FileName);
+            StatusText.Text = $"開きました: {dialog.FileName}";
+        }
+    }
+
+    private void OnSaveClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+            DefaultExt = ".json"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            ViewModel.SaveDocument(dialog.FileName);
+            StatusText.Text = $"保存しました: {dialog.FileName}";
+        }
+    }
+
+    private void OnExportClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "PNG Image (*.png)|*.png",
+            DefaultExt = ".png"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            MainEditorView.ExportToPng(dialog.FileName);
+            StatusText.Text = $"画像を出力しました: {dialog.FileName}";
+        }
     }
 
     private void OnExitClick(object sender, RoutedEventArgs e)

@@ -10,7 +10,7 @@ namespace KnitChartEditor.Models;
 public class Symbol
 {
     /// <summary>一意識別子</summary>
-    public string Id { get; }
+    public string Id { get; private set; }
 
     /// <summary>記号種別</summary>
     public SymbolType SymbolType { get; set; }
@@ -42,4 +42,7 @@ public class Symbol
         Position = position;
         Color = Colors.Black; // デフォルト色を黒に設定
     }
+
+    // JSONデシリアライズ用
+    public Symbol() { Id = string.Empty; Color = Colors.Black; }
 }

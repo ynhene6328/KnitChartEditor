@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 using System.Windows;
 
 namespace KnitChartEditor.Models;
@@ -15,10 +16,12 @@ public enum LayerType
 /// <summary>
 /// レイヤーの基底クラス。描画順と表示制御を管理する。
 /// </summary>
+[JsonDerivedType(typeof(ImageLayer), typeDiscriminator: "image")]
+[JsonDerivedType(typeof(SymbolLayer), typeDiscriminator: "symbol")]
 public abstract class LayerBase
 {
     /// <summary>一意識別子</summary>
-    public string Id { get; }
+    public string Id { get; private set; }
 
     /// <summary>レイヤー種別</summary>
     public abstract LayerType LayerType { get; }
@@ -33,6 +36,9 @@ public abstract class LayerBase
     {
         Id = id;
     }
+
+    // JSONデシリアライズ用
+    protected LayerBase() { Id = string.Empty; }
 }
 
 /// <summary>
@@ -55,6 +61,9 @@ public class ImageLayer : LayerBase
     public double Opacity { get; set; } = 0.5;
 
     public ImageLayer(string id) : base(id) { }
+
+    // JSONデシリアライズ用
+    public ImageLayer() { }
 }
 
 /// <summary>
@@ -65,7 +74,11 @@ public class SymbolLayer : LayerBase
     public override LayerType LayerType => LayerType.Symbol;
 
     /// <summary>このレイヤーに属する記号のコレクション</summary>
-    public ObservableCollection<Symbol> Symbols { get; } = [];
+    [JsonInclude]
+    public ObservableCollection<Symbol> Symbols { get; private set; } = [];
 
     public SymbolLayer(string id) : base(id) { }
+
+    // JSONデシリアライズ用
+    public SymbolLayer() { }
 }
