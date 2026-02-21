@@ -21,6 +21,7 @@ public enum LayerType
 public abstract class LayerBase
 {
     /// <summary>一意識別子</summary>
+    [JsonInclude]
     public string Id { get; private set; }
 
     /// <summary>レイヤー種別</summary>
