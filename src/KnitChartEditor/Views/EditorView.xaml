@@ -248,6 +248,15 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- 矩形選択用オーバーレイ -->
+            <Canvas x:Name="SelectionOverlayCanvas" IsHitTestVisible="False">
+                <Rectangle x:Name="SelectionRectangle"
+                           Visibility="Collapsed"
+                           Stroke="#4488FF" StrokeThickness="1"
+                           StrokeDashArray="4 2"
+                           Fill="#224488FF" />
+            </Canvas>
         </Grid>
     </Border>
 </UserControl>

@@ -23,6 +23,9 @@ public partial class EditorView : UserControl
     private Point _lastPanPoint;
     private bool _isDraggingRepeatArea;
     private bool _isAdjustingBackground;
+    private bool _isRectSelecting;
+    private bool _rectSelectPending;
+    private Point _rectSelectStartLogic;
 
     public void ExportToPng(string filePath)
     {
@@ -227,8 +230,17 @@ public partial class EditorView : UserControl
             }
             else
             {
-                // 空ファイル領域のクリック：選択をクリア
-                vm.ClearSelection();
+                // 空白領域のクリック：矩形選択の準備を開始
+                if (!isCtrlPressed)
+                {
+                    vm.ClearSelection();
+                }
+
+                _rectSelectPending = true;
+                _rectSelectStartLogic = logicPoint;
+                _lastMousePosition = logicPoint;
+                ((IInputElement)sender).CaptureMouse();
+                e.Handled = true;
             }
         }
     }
@@ -269,6 +281,32 @@ public partial class EditorView : UserControl
                 imageLayer.Position.Value = new Point(oldPos.X + offset.X, oldPos.Y + offset.Y);
             }
             _lastMousePosition = currentLogicPos;
+            return;
+        }
+
+        // 矩形選択のドラッグ処理
+        if (_rectSelectPending || _isRectSelecting)
+        {
+            var currentLogicPos = e.GetPosition(LayersControl);
+
+            if (_rectSelectPending)
+            {
+                // 最初のMouseMoveで矩形選択を開始
+                _rectSelectPending = false;
+                _isRectSelecting = true;
+                SelectionRectangle.Visibility = Visibility.Visible;
+            }
+
+            // 矩形の座標を計算（論理座標）
+            double x = Math.Min(_rectSelectStartLogic.X, currentLogicPos.X);
+            double y = Math.Min(_rectSelectStartLogic.Y, currentLogicPos.Y);
+            double w = Math.Abs(currentLogicPos.X - _rectSelectStartLogic.X);
+            double h = Math.Abs(currentLogicPos.Y - _rectSelectStartLogic.Y);
+
+            Canvas.SetLeft(SelectionRectangle, x);
+            Canvas.SetTop(SelectionRectangle, y);
+            SelectionRectangle.Width = w;
+            SelectionRectangle.Height = h;
             return;
         }
 
@@ -335,6 +373,44 @@ public partial class EditorView : UserControl
             _isPanning = false;
             element.ReleaseMouseCapture();
         }
+        else if (_isRectSelecting || _rectSelectPending)
+        {
+            // 矩形選択の完了処理
+            if (_isRectSelecting)
+            {
+                var vm = (EditorViewModel)DataContext;
+                var endLogicPos = e.GetPosition(LayersControl);
+
+                double x1 = Math.Min(_rectSelectStartLogic.X, endLogicPos.X);
+                double y1 = Math.Min(_rectSelectStartLogic.Y, endLogicPos.Y);
+                double x2 = Math.Max(_rectSelectStartLogic.X, endLogicPos.X);
+                double y2 = Math.Max(_rectSelectStartLogic.Y, endLogicPos.Y);
+                var selectionRect = new Rect(x1, y1, x2 - x1, y2 - y1);
+
+                // Ctrlキー判定（追加選択）
+                bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+                if (!isCtrlPressed)
+                {
+                    vm.ClearSelection();
+                }
+
+                // 矩形内のシンボルを全て選択
+                foreach (var layer in vm.Layers.OfType<SymbolLayerViewModel>())
+                {
+                    foreach (var symbol in layer.Symbols)
+                    {
+                        if (selectionRect.Contains(symbol.Position.Value))
+                        {
+                            vm.AddToSelection(symbol);
+                        }
+                    }
+                }
+            }
+
+            // 矩形を非表示に
+            SelectionRectangle.Visibility = Visibility.Collapsed;
+            element.ReleaseMouseCapture();
+        }
         else if (_isDragging || _isDraggingRepeatArea || _isAdjustingBackground)
         {
             if (_isDragging && _lastMouseDownPosition == e.GetPosition(LayersControl))
@@ -353,6 +429,8 @@ public partial class EditorView : UserControl
         _isDragging = false;
         _isDraggingRepeatArea = false;
         _isAdjustingBackground = false;
+        _isRectSelecting = false;
+        _rectSelectPending = false;
         _isFirstDragMove = false;
         _statusChangedSymbol = null;
     }
