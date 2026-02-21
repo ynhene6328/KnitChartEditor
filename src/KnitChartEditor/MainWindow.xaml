@@ -73,10 +73,10 @@
                         AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
                         VerticalAlignment="Center" />
                 <Separator />
-                <TextBlock Text="反復範囲: " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding ActiveRepeat.Value.SweepAngle.Value}"
+                <TextBlock Text="分割数 (反復範囲): " VerticalAlignment="Center" Margin="4,0" />
+                <Slider Width="100" Minimum="1" Maximum="36" Value="{Binding ActiveRepeat.Value.Divisions.Value}"
                         IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
-                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
+                        AutoToolTipPlacement="TopLeft" TickFrequency="1" IsSnapToTickEnabled="True"
                         VerticalAlignment="Center" />
             </ToolBar>
         </ToolBarTray>

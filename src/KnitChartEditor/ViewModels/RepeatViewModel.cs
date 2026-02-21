@@ -20,6 +20,7 @@ public class RepeatViewModel : IDisposable
     public ReactivePropertySlim<Point> Center { get; }
     public ReactivePropertySlim<double> StartAngle { get; }
     public ReactivePropertySlim<double> SweepAngle { get; }
+    public ReactivePropertySlim<int> Divisions { get; }
     public ReactivePropertySlim<double> InnerRadius { get; }
     public ReactivePropertySlim<double> OuterRadius { get; }
     
@@ -57,6 +58,11 @@ public class RepeatViewModel : IDisposable
         Center = new ReactivePropertySlim<Point>(region.Center);
         StartAngle = new ReactivePropertySlim<double>(region.StartAngle);
         SweepAngle = new ReactivePropertySlim<double>(region.SweepAngle);
+        
+        int initialDivisions = (int)Math.Round(360.0 / (region.SweepAngle > 0 ? region.SweepAngle : 1));
+        if (initialDivisions < 1) initialDivisions = 1;
+        Divisions = new ReactivePropertySlim<int>(initialDivisions);
+
         InnerRadius = new ReactivePropertySlim<double>(region.InnerRadius);
         OuterRadius = new ReactivePropertySlim<double>(region.OuterRadius);
 
@@ -67,6 +73,9 @@ public class RepeatViewModel : IDisposable
         Center.Subscribe(v => { region.Center = v; UpdateVirtualSymbols(); });
         StartAngle.Subscribe(v => { region.StartAngle = v; UpdateVirtualSymbols(); });
         SweepAngle.Subscribe(v => { region.SweepAngle = v; UpdateVirtualSymbols(); });
+        Divisions.Subscribe(v => { 
+            if (v > 0) SweepAngle.Value = 360.0 / v; 
+        });
         InnerRadius.Subscribe(v => { region.InnerRadius = v; UpdateVirtualSymbols(); });
         OuterRadius.Subscribe(v => { region.OuterRadius = v; UpdateVirtualSymbols(); });
         
@@ -178,6 +187,7 @@ public class RepeatViewModel : IDisposable
         Center.Dispose();
         StartAngle.Dispose();
         SweepAngle.Dispose();
+        Divisions.Dispose();
         InnerRadius.Dispose();
         OuterRadius.Dispose();
         IsSelected.Dispose();
