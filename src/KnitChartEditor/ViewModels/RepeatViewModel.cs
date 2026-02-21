@@ -111,10 +111,11 @@ public class RepeatViewModel : IDisposable
 
         foreach (var symbol in symbols)
         {
-            var pos = symbol.Position.Value;
+            // Positionは中心座標
+            var centerPos = symbol.Position.Value;
             
-            double dx = pos.X - region.Center.X;
-            double dy = pos.Y - region.Center.Y;
+            double dx = centerPos.X - region.Center.X;
+            double dy = centerPos.Y - region.Center.Y;
             double distance = Math.Sqrt(dx * dx + dy * dy);
             
             // 半径判定
@@ -143,10 +144,10 @@ public class RepeatViewModel : IDisposable
                 double rotationDegrees = sweep * i;
                 double rotationRad = rotationDegrees * Math.PI / 180;
                 
-                // 中心を軸に回転
-                double newX = region.Center.X + (pos.X - region.Center.X) * Math.Cos(rotationRad) - (pos.Y - region.Center.Y) * Math.Sin(rotationRad);
-                double newY = region.Center.Y + (pos.X - region.Center.X) * Math.Sin(rotationRad) + (pos.Y - region.Center.Y) * Math.Cos(rotationRad);
-                
+                // 中心を軸に回転（シンボルの座標も中心）
+                double newX = region.Center.X + (centerPos.X - region.Center.X) * Math.Cos(rotationRad) - (centerPos.Y - region.Center.Y) * Math.Sin(rotationRad);
+                double newY = region.Center.Y + (centerPos.X - region.Center.X) * Math.Sin(rotationRad) + (centerPos.Y - region.Center.Y) * Math.Cos(rotationRad);
+
                 var vtSymbol = new VirtualSymbolViewModel(symbol, new Point(newX, newY), rotationDegrees);
                 VirtualSymbols.Add(vtSymbol);
             }

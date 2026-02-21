@@ -71,7 +71,8 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:SymbolViewModel}">
-                            <Border BorderBrush="Transparent" BorderThickness="2" Background="Transparent" Padding="2">
+                            <Border BorderBrush="Transparent" BorderThickness="2" Background="Transparent" Padding="2"
+                                    Margin="-24,-24,0,0">
                                 <Border.Resources>
                                     <views:BindingProxy x:Key="SymbolProxy" Data="{Binding}" />
                                 </Border.Resources>
@@ -191,6 +192,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:VirtualSymbolViewModel}">
                                         <Rectangle Width="40" Height="40"
+                                                Margin="-20,-20,0,0"
                                                 RenderTransformOrigin="0.5,0.5"
                                                 IsHitTestVisible="False">
                                             <Rectangle.Resources>

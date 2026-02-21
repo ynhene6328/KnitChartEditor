@@ -15,7 +15,7 @@ public class Symbol
     /// <summary>記号種別</summary>
     public SymbolType SymbolType { get; set; }
 
-    /// <summary>キャンバス上の位置</summary>
+    /// <summary>キャンバス上の位置（中心座標）</summary>
     public Point Position { get; set; }
 
     /// <summary>描画順序（大きいほど手前に表示）</summary>

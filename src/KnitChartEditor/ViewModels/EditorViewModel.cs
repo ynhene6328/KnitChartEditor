@@ -242,23 +242,15 @@ public class EditorViewModel : IDisposable
         var symbolDef = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == SelectedSymbolType.Value);
         if (symbolDef == null) return;
 
-        // 中心座標から左上座標を計算
-        // 配置時は GlobalScale を考慮してサイズ計算すべきだが、ここでは基準サイズで計算し
-        // 表示時にスケールが適用される形とする。
-        // 配置位置のクランプ計算にも GlobalScale を考慮するとより親切だが、一旦基準サイズで行う。
-        double size = DefaultSymbolSize; 
-        double x = center.X - (size / 2);
-        double y = center.Y - (size / 2);
+        // 中心座標をそのまま Position とする
+        double x = center.X;
+        double y = center.Y;
 
         // キャンバス範囲内に収まるようクランプ
         if (x < 0) x = 0;
         if (y < 0) y = 0;
-        if (x + size > canvasSize.Width) x = canvasSize.Width - size;
-        if (y + size > canvasSize.Height) y = canvasSize.Height - size;
-
-        // キャンバス自体が記号より小さい場合の安全策
-        if (size > canvasSize.Width) x = 0;
-        if (size > canvasSize.Height) y = 0;
+        if (x > canvasSize.Width) x = canvasSize.Width;
+        if (y > canvasSize.Height) y = canvasSize.Height;
 
         var position = new Point(x, y);
 
