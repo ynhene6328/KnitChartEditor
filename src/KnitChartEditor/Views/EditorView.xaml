@@ -135,7 +135,8 @@
             MouseLeftButtonUp="OnCanvasMouseLeftButtonUp"
             MouseWheel="OnCanvasMouseWheel"
             MouseMove="OnCanvasMouseMove"
-            MouseDown="OnCanvasMouseDown">
+            MouseDown="OnCanvasMouseDown"
+            MouseUp="OnCanvasMouseUp">
         <Grid x:Name="TransformRoot">
             <Grid.RenderTransform>
                 <TransformGroup>

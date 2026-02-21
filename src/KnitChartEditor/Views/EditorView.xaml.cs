@@ -99,12 +99,23 @@ public partial class EditorView : UserControl
     {
         if (DataContext is not EditorViewModel vm) return;
 
-        // 中ボタン または Alt+左ボタン でパン開始
-        if (e.ChangedButton == MouseButton.Middle || (e.ChangedButton == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.Alt))
+        // 中ボタンでパン開始
+        if (e.ChangedButton == MouseButton.Middle)
         {
             _isPanning = true;
             _lastPanPoint = e.GetPosition((IInputElement)sender);
             ((IInputElement)sender).CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    private void OnCanvasMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        // 中ボタンリリースでパン終了
+        if (e.ChangedButton == MouseButton.Middle && _isPanning)
+        {
+            _isPanning = false;
+            ((IInputElement)sender).ReleaseMouseCapture();
             e.Handled = true;
         }
     }
@@ -368,12 +379,7 @@ public partial class EditorView : UserControl
     private void OnCanvasMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         var element = (IInputElement)sender;
-        if (_isPanning)
-        {
-            _isPanning = false;
-            element.ReleaseMouseCapture();
-        }
-        else if (_isRectSelecting || _rectSelectPending)
+        if (_isRectSelecting || _rectSelectPending)
         {
             // 矩形選択の完了処理
             if (_isRectSelecting)
