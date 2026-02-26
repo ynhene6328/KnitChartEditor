@@ -370,8 +370,6 @@ public partial class EditorView : UserControl
                 symbol.SyncToModel();
             }
             
-            vm.RequestUpdateRepeats(); // 反復表示を同期
-            
             _lastMousePosition = currentLogicPos;
         }
     }
@@ -431,6 +429,13 @@ public partial class EditorView : UserControl
                 }
             }
             element.ReleaseMouseCapture();
+
+            // ドラッグ終了時に反復表示を同期（ドラッグ中は抑制）
+            if (_isDragging)
+            {
+                var vm2 = (EditorViewModel)DataContext;
+                vm2.RequestUpdateRepeats();
+            }
         }
         _isDragging = false;
         _isDraggingRepeatArea = false;
