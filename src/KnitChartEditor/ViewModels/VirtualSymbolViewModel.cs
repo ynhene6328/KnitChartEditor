@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace KnitChartEditor.ViewModels;
 
@@ -16,6 +17,7 @@ public class VirtualSymbolViewModel
     public int ZIndex { get; }
     public Color Color { get; }
     public string ImageSource { get; }
+    public BitmapImage? CachedImage { get; }
 
     public VirtualSymbolViewModel(SymbolViewModel source, Point newPos, double additionalRotation)
     {
@@ -31,5 +33,6 @@ public class VirtualSymbolViewModel
         Color = System.Windows.Media.Color.FromArgb(128, sc.R, sc.G, sc.B);
         
         ImageSource = source.ImageSource;
+        CachedImage = source.CachedImage;
     }
 }

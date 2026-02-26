@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using KnitChartEditor.Models;
 using Reactive.Bindings;
 using Reactive.Bindings.Extensions;
@@ -46,10 +47,19 @@ public class SymbolViewModel : IDisposable
     /// <summary>描画用の画像リソースパス</summary>
     public string ImageSource { get; }
 
-    public SymbolViewModel(Symbol model, string imageSource)
+    /// <summary>キャッシュ済みBitmapImage（描画用）</summary>
+    public BitmapImage? CachedImage { get; }
+
+    /// <summary>キャッシュ済みヒットテスト用BGRA32ビットマップ</summary>
+    public FormatConvertedBitmap? CachedHitTestBitmap { get; }
+
+    public SymbolViewModel(Symbol model, string imageSource,
+        BitmapImage? cachedImage = null, FormatConvertedBitmap? cachedHitTestBitmap = null)
     {
         _model = model;
         ImageSource = imageSource;
+        CachedImage = cachedImage;
+        CachedHitTestBitmap = cachedHitTestBitmap;
 
         Position = new ReactivePropertySlim<Point>(model.Position);
         Rotation = new ReactivePropertySlim<double>(model.Rotation);

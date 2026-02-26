@@ -133,7 +133,7 @@ public partial class EditorView : UserControl
                 if (result.VisualHit is System.Windows.Shapes.Rectangle rect &&
                     FindAncestorDataContext<SymbolViewModel>(rect) is SymbolViewModel symbolVM)
                 {
-                    if (IsPixelVisible(rect, screenPoint, rootElement))
+                    if (IsPixelVisible(rect, screenPoint, rootElement, symbolVM.CachedHitTestBitmap))
                     {
                         hitSymbol = symbolVM;
                         return System.Windows.Media.HitTestResultBehavior.Stop;
@@ -449,7 +449,8 @@ public partial class EditorView : UserControl
     /// <summary>
     /// クリックされたピクセルが透過でないか判定する
     /// </summary>
-    private static bool IsPixelVisible(System.Windows.Shapes.Rectangle rect, Point globalHitPoint, UIElement rootVisual)
+    private static bool IsPixelVisible(System.Windows.Shapes.Rectangle rect, Point globalHitPoint,
+        UIElement rootVisual, System.Windows.Media.Imaging.FormatConvertedBitmap? cachedBitmap = null)
     {
         // OpacityMask が ImageBrush でなければ当たり判定あり
         if (rect.OpacityMask is not System.Windows.Media.ImageBrush maskBrush) return true;
@@ -475,8 +476,8 @@ public partial class EditorView : UserControl
             if (x < 0 || x >= bitmap.PixelWidth || y < 0 || y >= bitmap.PixelHeight)
                 return false;
 
-            // BGRA32 に変換（Alpha 取得用）
-            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+            // キャッシュ済みBGRA32ビットマップを使用（なければフォールバック生成）
+            var converted = cachedBitmap ?? new System.Windows.Media.Imaging.FormatConvertedBitmap(
                 bitmap,
                 System.Windows.Media.PixelFormats.Bgra32,
                 null,

@@ -349,7 +349,8 @@ public class EditorViewModel : IDisposable
         var newSymbol = new Symbol(Guid.NewGuid().ToString(), SelectedSymbolType.Value, position);
 
         // ViewModel 生成して追加
-        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource);
+        var newSymbolVM = new SymbolViewModel(newSymbol, symbolDef.ImageSource,
+            symbolDef.CachedImage, symbolDef.CachedHitTestBitmap);
         targetLayerVM.Symbols.Add(newSymbolVM);
 
         // 注意: 本来は ViewModel の変更を検知して Model に反映する仕組みが必要だが、
@@ -378,8 +379,9 @@ public class EditorViewModel : IDisposable
                 foreach (var s in symbolLayer.Symbols)
                 {
                     var def = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == s.SymbolType);
-                    var imageSource = def?.ImageSource ?? string.Empty; // 定義が見つからない場合は空（非表示）
-                    vm.Symbols.Add(new SymbolViewModel(s, imageSource));
+                    var imageSource = def?.ImageSource ?? string.Empty;
+                    vm.Symbols.Add(new SymbolViewModel(s, imageSource,
+                        def?.CachedImage, def?.CachedHitTestBitmap));
                 }
                 return vm;
 
@@ -489,7 +491,8 @@ public class EditorViewModel : IDisposable
                 // ViewModel を生成
                 var symbolDef = SymbolDefinitions.FirstOrDefault(d => d.SymbolType == symbolData.SymbolType);
                 var imageSource = symbolDef?.ImageSource ?? string.Empty;
-                var newSymbolVM = new SymbolViewModel(newSymbol, imageSource);
+                var newSymbolVM = new SymbolViewModel(newSymbol, imageSource,
+                    symbolDef?.CachedImage, symbolDef?.CachedHitTestBitmap);
 
                 // コレクションに追加
                 targetLayerVM.Symbols.Add(newSymbolVM);

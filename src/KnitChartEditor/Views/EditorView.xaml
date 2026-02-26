@@ -105,11 +105,8 @@
 
                                     <!-- PNG（フルパス）をマスクとして使用 -->
                                     <Rectangle.OpacityMask>
-                                        <ImageBrush Stretch="Uniform">
-                                            <ImageBrush.ImageSource>
-                                                <BitmapImage UriSource="{Binding Data.ImageSource, Source={StaticResource SymbolProxy}}" />
-                                            </ImageBrush.ImageSource>
-                                        </ImageBrush>
+                                        <ImageBrush Stretch="Uniform"
+                                                    ImageSource="{Binding Data.CachedImage, Source={StaticResource SymbolProxy}}" />
                                     </Rectangle.OpacityMask>
 
                                     <!-- 既存 Transform -->
@@ -228,11 +225,8 @@
 
                                             <!-- PNGをマスクとして使用 -->
                                             <Rectangle.OpacityMask>
-                                                <ImageBrush Stretch="Uniform">
-                                                    <ImageBrush.ImageSource>
-                                                        <BitmapImage UriSource="{Binding Data.ImageSource, Source={StaticResource VirtualSymbolProxy}}" />
-                                                    </ImageBrush.ImageSource>
-                                                </ImageBrush>
+                                                <ImageBrush Stretch="Uniform"
+                                                            ImageSource="{Binding Data.CachedImage, Source={StaticResource VirtualSymbolProxy}}" />
                                             </Rectangle.OpacityMask>
 
                                             <!-- 変換 -->
