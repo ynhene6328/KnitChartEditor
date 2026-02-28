@@ -16,17 +16,21 @@ public abstract class LayerViewModelBase : IDisposable
     public ReactivePropertySlim<bool> IsVisible { get; }
     public ReactivePropertySlim<int> ZIndex { get; }
 
+    /// <summary>このレイヤーがアクティブ（編集対象）かどうか</summary>
+    public ReactivePropertySlim<bool> IsActive { get; }
     protected LayerViewModelBase(LayerBase model)
     {
         Id = model.Id;
         IsVisible = new ReactivePropertySlim<bool>(model.IsVisible);
         ZIndex = new ReactivePropertySlim<int>(model.ZIndex);
+        IsActive = new ReactivePropertySlim<bool>(false);
     }
 
     public virtual void Dispose()
     {
         IsVisible.Dispose();
         ZIndex.Dispose();
+        IsActive.Dispose();
     }
 }
 
@@ -129,9 +133,6 @@ public class SymbolLayerViewModel : LayerViewModelBase
 {
     public override LayerType LayerType => LayerType.Symbol;
 
-    /// <summary>このレイヤーがアクティブ（編集対象）かどうか</summary>
-    public ReactivePropertySlim<bool> IsActive { get; }
-
     /// <summary>レイヤー表示名</summary>
     public ReactivePropertySlim<string> DisplayName { get; }
 
@@ -142,7 +143,6 @@ public class SymbolLayerViewModel : LayerViewModelBase
 
     public SymbolLayerViewModel(SymbolLayer model) : base(model)
     {
-        IsActive = new ReactivePropertySlim<bool>(false);
         DisplayName = new ReactivePropertySlim<string>(
             string.IsNullOrEmpty(model.DisplayName) ? model.Id : model.DisplayName);
         Repeat = new ReactivePropertySlim<RepeatViewModel?>(null);
@@ -157,7 +157,6 @@ public class SymbolLayerViewModel : LayerViewModelBase
         Repeat.Value?.Dispose();
         Repeat.Dispose();
         DisplayName.Dispose();
-        IsActive.Dispose();
         base.Dispose();
     }
 }

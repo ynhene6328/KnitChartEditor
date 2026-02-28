@@ -63,12 +63,99 @@
             </Grid>
         </DataTemplate>
 
+        <!-- 反復設定のテンプレート (SymbolLayerViewModelから参照される) -->
+        <DataTemplate DataType="{x:Type vm:RepeatViewModel}">
+            <Canvas>
+                <Canvas.Resources>
+                    <views:BindingProxy x:Key="RepeatProxy" Data="{Binding}" />
+                </Canvas.Resources>
+                
+                <Canvas>
+                    <Canvas.Style>
+                        <Style TargetType="Canvas">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsActiveLayer.Value}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.IsExporting.Value, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Canvas.Style>
+                    <!-- ガイドライン（角度や半径を示す線） -->
+                    <Path Stroke="Red" StrokeThickness="1" StrokeDashArray="4 4" Opacity="0.5"
+                          Data="{Binding Data.GuideGeometry.Value, Source={StaticResource RepeatProxy}}" />
+
+                    <!-- 中心のハンドル -->
+                    <Ellipse Canvas.Left="{Binding Center.Value.X}"
+                             Canvas.Top="{Binding Center.Value.Y}"
+                             Width="10" Height="10"
+                             Margin="-5,-5,0,0"
+                             Fill="Red" Opacity="0.5" />
+                </Canvas>
+
+                <!-- 仮想シンボルの描画 -->
+                <ItemsControl ItemsSource="{Binding VirtualSymbols}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Canvas.Left" Value="{Binding Position.X}" />
+                            <Setter Property="Canvas.Top" Value="{Binding Position.Y}" />
+                            <Setter Property="Panel.ZIndex" Value="{Binding ZIndex}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:VirtualSymbolViewModel}">
+                            <Rectangle Width="40" Height="40"
+                                    Margin="-20,-20,0,0"
+                                    RenderTransformOrigin="0.5,0.5"
+                                    IsHitTestVisible="False">
+                                <Rectangle.Resources>
+                                    <views:BindingProxy x:Key="VirtualSymbolProxy" Data="{Binding}" />
+                                </Rectangle.Resources>
+                                <!-- IsHitTestVisible="False" とすることで、実体と重なってもクリックを妨害しない -->
+                                
+                                <!-- 色 -->
+                                <Rectangle.Fill>
+                                    <SolidColorBrush Color="{Binding Data.Color, Source={StaticResource VirtualSymbolProxy}}"/>
+                                </Rectangle.Fill>
+
+                                <!-- PNGをマスクとして使用 -->
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush Stretch="Uniform"
+                                                ImageSource="{Binding Data.CachedImage, Source={StaticResource VirtualSymbolProxy}}" />
+                                </Rectangle.OpacityMask>
+
+                                <!-- 変換 -->
+                                <Rectangle.RenderTransform>
+                                    <TransformGroup>
+                                        <RotateTransform Angle="{Binding Data.Rotation, Source={StaticResource VirtualSymbolProxy}}" />
+                                    </TransformGroup>
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Canvas>
+        </DataTemplate>
+
         <!-- 記号レイヤーのテンプレート -->
         <DataTemplate DataType="{x:Type vm:SymbolLayerViewModel}">
             <Canvas Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
                 <Canvas.Resources>
                     <views:BindingProxy x:Key="LayerProxy" Data="{Binding}" />
                 </Canvas.Resources>
+                
+                <!-- 反復要素をレイヤー内に描画 -->
+                <ContentControl Content="{Binding Repeat.Value}" />
+
                 <ItemsControl ItemsSource="{Binding Symbols}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -182,93 +269,6 @@
                     <Setter Property="Panel.ZIndex" Value="{Binding ZIndex.Value}" />
                 </Style>
             </ItemsControl.ItemContainerStyle>
-            </ItemsControl>
-
-            <ItemsControl ItemsSource="{Binding Repeats}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <Canvas />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:RepeatViewModel}">
-                        <Canvas>
-                            <Canvas.Resources>
-                                <views:BindingProxy x:Key="RepeatProxy" Data="{Binding}" />
-                            </Canvas.Resources>
-                            
-                            <Canvas>
-                                <Canvas.Style>
-                                    <Style TargetType="Canvas">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding DataContext.IsExporting.Value, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Canvas.Style>
-                                <!-- ガイドライン（角度や半径を示す線） -->
-                                <Path Stroke="Red" StrokeThickness="1" StrokeDashArray="4 4" Opacity="0.5"
-                                      Data="{Binding Data.GuideGeometry.Value, Source={StaticResource RepeatProxy}}" />
-
-                                <!-- 中心のハンドル -->
-                                <Ellipse Canvas.Left="{Binding Center.Value.X}"
-                                         Canvas.Top="{Binding Center.Value.Y}"
-                                         Width="10" Height="10"
-                                         Margin="-5,-5,0,0"
-                                         Fill="Red" Opacity="0.5" />
-                            </Canvas>
-
-                            <!-- 仮想シンボルの描画 -->
-                            <ItemsControl ItemsSource="{Binding VirtualSymbols}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <Canvas />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemContainerStyle>
-                                    <Style TargetType="ContentPresenter">
-                                        <Setter Property="Canvas.Left" Value="{Binding Position.X}" />
-                                        <Setter Property="Canvas.Top" Value="{Binding Position.Y}" />
-                                        <Setter Property="Panel.ZIndex" Value="{Binding ZIndex}" />
-                                    </Style>
-                                </ItemsControl.ItemContainerStyle>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:VirtualSymbolViewModel}">
-                                        <Rectangle Width="40" Height="40"
-                                                Margin="-20,-20,0,0"
-                                                RenderTransformOrigin="0.5,0.5"
-                                                IsHitTestVisible="False">
-                                            <Rectangle.Resources>
-                                                <views:BindingProxy x:Key="VirtualSymbolProxy" Data="{Binding}" />
-                                            </Rectangle.Resources>
-                                            <!-- IsHitTestVisible="False" とすることで、実体と重なってもクリックを妨害しない -->
-                                            
-                                            <!-- 色 -->
-                                            <Rectangle.Fill>
-                                                <SolidColorBrush Color="{Binding Data.Color, Source={StaticResource VirtualSymbolProxy}}"/>
-                                            </Rectangle.Fill>
-
-                                            <!-- PNGをマスクとして使用 -->
-                                            <Rectangle.OpacityMask>
-                                                <ImageBrush Stretch="Uniform"
-                                                            ImageSource="{Binding Data.CachedImage, Source={StaticResource VirtualSymbolProxy}}" />
-                                            </Rectangle.OpacityMask>
-
-                                            <!-- 変換 -->
-                                            <Rectangle.RenderTransform>
-                                                <TransformGroup>
-                                                    <RotateTransform Angle="{Binding Data.Rotation, Source={StaticResource VirtualSymbolProxy}}" />
-                                                </TransformGroup>
-                                            </Rectangle.RenderTransform>
-                                        </Rectangle>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Canvas>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
             </ItemsControl>
 
             <!-- 矩形選択用オーバーレイ -->

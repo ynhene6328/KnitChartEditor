@@ -13,7 +13,6 @@ public class RepeatViewModel : IDisposable
 {
     private readonly Repeat _model;
     private readonly Func<IEnumerable<SymbolViewModel>> _getSymbolsFunc;
-    private bool _isActiveLayer;
     
     public string Id => _model.Id;
     
@@ -33,6 +32,9 @@ public class RepeatViewModel : IDisposable
     /// </summary>
     public ReactivePropertySlim<Geometry> GuideGeometry { get; }
 
+    /// <summary>この反復が属するレイヤーがアクティブかどうか</summary>
+    public ReactivePropertySlim<bool> IsActiveLayer { get; }
+
     /// <summary>
     /// 生成された仮想シンボルのコレクション
     /// </summary>
@@ -42,7 +44,7 @@ public class RepeatViewModel : IDisposable
     {
         _model = model;
         _getSymbolsFunc = getSymbolsFunc;
-        _isActiveLayer = isActiveLayer;
+        IsActiveLayer = new ReactivePropertySlim<bool>(isActiveLayer);
 
         if (_model.Source.Region is not AnnularSectorRegion region)
         {
@@ -95,7 +97,7 @@ public class RepeatViewModel : IDisposable
     public void UpdateVirtualSymbols(bool? isActiveLayer = null)
     {
         if (isActiveLayer.HasValue)
-            _isActiveLayer = isActiveLayer.Value;
+            IsActiveLayer.Value = isActiveLayer.Value;
 
         VirtualSymbols.Clear();
         if (!_model.Enabled || _model.Source.Region is not AnnularSectorRegion region) return;
@@ -153,7 +155,7 @@ public class RepeatViewModel : IDisposable
                 double newX = region.Center.X + (centerPos.X - region.Center.X) * Math.Cos(rotationRad) - (centerPos.Y - region.Center.Y) * Math.Sin(rotationRad);
                 double newY = region.Center.Y + (centerPos.X - region.Center.X) * Math.Sin(rotationRad) + (centerPos.Y - region.Center.Y) * Math.Cos(rotationRad);
 
-                var vtSymbol = new VirtualSymbolViewModel(symbol, new Point(newX, newY), rotationDegrees, _isActiveLayer);
+                var vtSymbol = new VirtualSymbolViewModel(symbol, new Point(newX, newY), rotationDegrees, IsActiveLayer.Value);
                 VirtualSymbols.Add(vtSymbol);
             }
         }
@@ -198,5 +200,6 @@ public class RepeatViewModel : IDisposable
         OuterRadius.Dispose();
         IsSelected.Dispose();
         GuideGeometry.Dispose();
+        IsActiveLayer.Dispose();
     }
 }

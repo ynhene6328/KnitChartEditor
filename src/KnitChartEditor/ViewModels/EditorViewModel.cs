@@ -457,6 +457,7 @@ public class EditorViewModel : IDisposable
                 FlipV = symbol.FlipV.Value,
                 SymbolColor = symbol.SymbolColor.Value,
                 LocalColor = symbol.LocalColor.Value,
+                IsHidden = symbol.IsHidden.Value,
             });
         }
 
@@ -515,6 +516,7 @@ public class EditorViewModel : IDisposable
                     FlipV = symbolData.FlipV,
                     Color = symbolData.SymbolColor,
                     LocalColor = symbolData.LocalColor,
+                    IsHidden = symbolData.IsHidden,
                 };
 
                 // ViewModel を生成

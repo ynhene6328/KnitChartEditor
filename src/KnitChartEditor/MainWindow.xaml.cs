@@ -164,10 +164,18 @@ public partial class MainWindow : Window
     private void OnLayerSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm && LayerListBox.SelectedItem is SymbolLayerViewModel selectedLayer)
+        if (DataContext is EditorViewModel vm)
         {
-            vm.SetActiveLayer(selectedLayer);
-            StatusText.Text = $"レイヤー: {selectedLayer.DisplayName.Value}";
+            if (LayerListBox.SelectedItem is SymbolLayerViewModel selectedLayer)
+            {
+                vm.SetActiveLayer(selectedLayer);
+                StatusText.Text = $"レイヤー: {selectedLayer.DisplayName.Value}";
+            }
+            else
+            {
+                vm.SetActiveLayer(null);
+                StatusText.Text = "レイヤー: (画像レイヤー)";
+            }
         }
     }
 }
