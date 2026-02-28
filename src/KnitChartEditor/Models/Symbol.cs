@@ -35,6 +35,9 @@ public class Symbol
     /// <summary>ローカル色（反復に影響しない個別色。Transparent=未設定）</summary>
     public Color LocalColor { get; set; }
 
+    /// <summary>非表示フラグ（反復要素には引き継がれない）</summary>
+    public bool IsHidden { get; set; }
+
     public Symbol(string id, SymbolType symbolType, Point position)
     {
         Id = id;
@@ -42,8 +45,9 @@ public class Symbol
         Position = position;
         Color = Colors.Black;
         LocalColor = Colors.Transparent;
+        IsHidden = false;
     }
 
     // JSONデシリアライズ用
-    public Symbol() { Id = string.Empty; Color = Colors.Black; LocalColor = Colors.Transparent; }
+    public Symbol() { Id = string.Empty; Color = Colors.Black; LocalColor = Colors.Transparent; IsHidden = false; }
 }

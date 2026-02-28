@@ -66,6 +66,9 @@
         <!-- 記号レイヤーのテンプレート -->
         <DataTemplate DataType="{x:Type vm:SymbolLayerViewModel}">
             <Canvas Visibility="{Binding IsVisible.Value, Converter={StaticResource BoolToVisibility}}">
+                <Canvas.Resources>
+                    <views:BindingProxy x:Key="LayerProxy" Data="{Binding}" />
+                </Canvas.Resources>
                 <ItemsControl ItemsSource="{Binding Symbols}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -92,6 +95,14 @@
                                             <DataTrigger Binding="{Binding IsSelected.Value}" Value="True">
                                                 <Setter Property="BorderBrush" Value="#4488FF" />
                                             </DataTrigger>
+                                            <!-- IsHidden + 非アクティブレイヤー → 非表示 -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsHidden.Value}" Value="True" />
+                                                    <Condition Binding="{Binding Data.IsActive.Value, Source={StaticResource LayerProxy}}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
@@ -108,6 +119,22 @@
                                         <ImageBrush Stretch="Uniform"
                                                     ImageSource="{Binding Data.CachedImage, Source={StaticResource SymbolProxy}}" />
                                     </Rectangle.OpacityMask>
+
+                                    <Rectangle.Style>
+                                        <Style TargetType="Rectangle">
+                                            <Setter Property="Opacity" Value="1.0" />
+                                            <Style.Triggers>
+                                                <!-- IsHidden + アクティブレイヤー → 薄く表示 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Data.IsHidden.Value, Source={StaticResource SymbolProxy}}" Value="True" />
+                                                        <Condition Binding="{Binding Data.IsActive.Value, Source={StaticResource LayerProxy}}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Opacity" Value="0.25" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Rectangle.Style>
 
                                     <!-- 既存 Transform -->
                                     <Rectangle.RenderTransform>

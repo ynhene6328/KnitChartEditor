@@ -24,6 +24,9 @@ public class SymbolViewModel : IDisposable
     public ReactivePropertySlim<bool> FlipV { get; }
     public ReactivePropertySlim<int> ZIndex { get; }
     public ReactivePropertySlim<bool> IsSelected { get; }
+
+    /// <summary>非表示フラグ（反復要素には引き継がれない）</summary>
+    public ReactivePropertySlim<bool> IsHidden { get; }
     
     /// <summary>
     /// Symbol の基本色。反復コピーにも反映される。
@@ -71,6 +74,7 @@ public class SymbolViewModel : IDisposable
         FlipV = new ReactivePropertySlim<bool>(model.FlipV);
         ZIndex = new ReactivePropertySlim<int>(model.ZIndex);
         IsSelected = new ReactivePropertySlim<bool>(false);
+        IsHidden = new ReactivePropertySlim<bool>(model.IsHidden);
         
         // Symbol の基本色
         SymbolColor = new ReactivePropertySlim<Color>(model.Color);
@@ -106,6 +110,7 @@ public class SymbolViewModel : IDisposable
         _model.FlipH = FlipH.Value;
         _model.FlipV = FlipV.Value;
         _model.ZIndex = ZIndex.Value;
+        _model.IsHidden = IsHidden.Value;
     }
 
     public void Dispose()
@@ -116,6 +121,7 @@ public class SymbolViewModel : IDisposable
         FlipV.Dispose();
         ZIndex.Dispose();
         IsSelected.Dispose();
+        IsHidden.Dispose();
         SymbolColor.Dispose();
         LocalColor.Dispose();
         DisplayOverlayColor.Dispose();

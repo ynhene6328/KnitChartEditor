@@ -104,6 +104,8 @@
                 <Button Width="20" Height="20" Margin="1" Background="Gray" Tag="Gray" Click="OnLocalColorClick" ToolTip="灰(個別)" />
                 <Button Width="20" Height="20" Margin="1" Background="Orange" Tag="Orange" Click="OnLocalColorClick" ToolTip="橙(個別)" />
                 <Button Content="✕" Width="20" Height="20" Margin="1" Click="OnLocalColorResetClick" ToolTip="個別色リセット" FontSize="10" />
+                <Separator />
+                <Button Content="👁" Width="28" Height="24" Margin="1" Click="OnToggleHiddenClick" ToolTip="選択記号の非表示トグル" FontSize="12" />
             </ToolBar>
         </ToolBarTray>
 
@@ -131,18 +133,27 @@
                          Margin="4">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="(画像レイヤー)" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding LayerType}" Value="Symbol">
-                                                <Setter Property="Text" Value="{Binding DisplayName.Value}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox IsChecked="{Binding IsVisible.Value}"
+                                          Margin="0,0,4,0"
+                                          VerticalAlignment="Center" />
+                                <TextBlock VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="(画像レイヤー)" />
+                                            <Setter Property="FontWeight" Value="Normal" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LayerType}" Value="Symbol">
+                                                    <Setter Property="Text" Value="{Binding DisplayName.Value}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsActive.Value}" Value="True">
+                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

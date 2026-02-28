@@ -13,6 +13,7 @@ public class RepeatViewModel : IDisposable
 {
     private readonly Repeat _model;
     private readonly Func<IEnumerable<SymbolViewModel>> _getSymbolsFunc;
+    private bool _isActiveLayer;
     
     public string Id => _model.Id;
     
@@ -37,10 +38,11 @@ public class RepeatViewModel : IDisposable
     /// </summary>
     public ObservableCollection<VirtualSymbolViewModel> VirtualSymbols { get; } = new();
 
-    public RepeatViewModel(Repeat model, Func<IEnumerable<SymbolViewModel>> getSymbolsFunc)
+    public RepeatViewModel(Repeat model, Func<IEnumerable<SymbolViewModel>> getSymbolsFunc, bool isActiveLayer = false)
     {
         _model = model;
         _getSymbolsFunc = getSymbolsFunc;
+        _isActiveLayer = isActiveLayer;
 
         if (_model.Source.Region is not AnnularSectorRegion region)
         {
@@ -90,8 +92,11 @@ public class RepeatViewModel : IDisposable
     /// 現在の対象レイヤーのシンボルを用いて、仮想コピーを生成し直す。
     /// （シンボルの移動・追加・削除時、または自らのパラメータ変更時に呼ばれる）
     /// </summary>
-    public void UpdateVirtualSymbols()
+    public void UpdateVirtualSymbols(bool? isActiveLayer = null)
     {
+        if (isActiveLayer.HasValue)
+            _isActiveLayer = isActiveLayer.Value;
+
         VirtualSymbols.Clear();
         if (!_model.Enabled || _model.Source.Region is not AnnularSectorRegion region) return;
 
@@ -148,7 +153,7 @@ public class RepeatViewModel : IDisposable
                 double newX = region.Center.X + (centerPos.X - region.Center.X) * Math.Cos(rotationRad) - (centerPos.Y - region.Center.Y) * Math.Sin(rotationRad);
                 double newY = region.Center.Y + (centerPos.X - region.Center.X) * Math.Sin(rotationRad) + (centerPos.Y - region.Center.Y) * Math.Cos(rotationRad);
 
-                var vtSymbol = new VirtualSymbolViewModel(symbol, new Point(newX, newY), rotationDegrees);
+                var vtSymbol = new VirtualSymbolViewModel(symbol, new Point(newX, newY), rotationDegrees, _isActiveLayer);
                 VirtualSymbols.Add(vtSymbol);
             }
         }

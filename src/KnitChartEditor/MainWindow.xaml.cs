@@ -138,6 +138,12 @@ public partial class MainWindow : Window
         vm.ChangeSelectedSymbolsLocalColor(System.Windows.Media.Colors.Transparent);
     }
 
+    private void OnToggleHiddenClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        vm.ToggleSelectedSymbolsHidden();
+    }
+
     private void OnAddLayerClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel vm) return;

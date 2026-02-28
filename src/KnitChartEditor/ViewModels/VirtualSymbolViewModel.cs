@@ -19,7 +19,7 @@ public class VirtualSymbolViewModel
     public string ImageSource { get; }
     public BitmapImage? CachedImage { get; }
 
-    public VirtualSymbolViewModel(SymbolViewModel source, Point newPos, double additionalRotation)
+    public VirtualSymbolViewModel(SymbolViewModel source, Point newPos, double additionalRotation, bool isActiveLayer)
     {
         Position = newPos;
         // 元のシンボルの回転に反復角度を加算
@@ -28,9 +28,17 @@ public class VirtualSymbolViewModel
         FlipV = source.FlipV.Value;
         ZIndex = source.ZIndex.Value - 1; // 実体より少し後ろに配置
         
-        // 元の色を少し半透明にして仮想コピーであることを明示
         var sc = source.SymbolColor.Value;
-        Color = System.Windows.Media.Color.FromArgb(128, sc.R, sc.G, sc.B);
+        if (isActiveLayer)
+        {
+            // アクティブレイヤー: 半透明にして仮想コピーであることを明示
+            Color = System.Windows.Media.Color.FromArgb(128, sc.R, sc.G, sc.B);
+        }
+        else
+        {
+            // 非アクティブレイヤー: 元の色そのまま
+            Color = sc;
+        }
         
         ImageSource = source.ImageSource;
         CachedImage = source.CachedImage;

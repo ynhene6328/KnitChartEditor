@@ -213,9 +213,12 @@ public class EditorViewModel : IDisposable
     /// </summary>
     public void RequestUpdateRepeats()
     {
-        foreach (var repeat in Repeats)
+        foreach (var layer in Layers.OfType<SymbolLayerViewModel>())
         {
-            repeat.UpdateVirtualSymbols();
+            if (layer.Repeat.Value != null)
+            {
+                layer.Repeat.Value.UpdateVirtualSymbols(layer.IsActive.Value);
+            }
         }
     }
 
@@ -608,6 +611,18 @@ public class EditorViewModel : IDisposable
     }
 
     /// <summary>
+    /// 選択中の記号の非表示状態をトグルする。
+    /// </summary>
+    public void ToggleSelectedSymbolsHidden()
+    {
+        foreach (var symbol in SelectedSymbols)
+        {
+            symbol.IsHidden.Value = !symbol.IsHidden.Value;
+            symbol.SyncToModel();
+        }
+    }
+
+    /// <summary>
     /// 新しい記号レイヤーを追加する。
     /// </summary>
     public SymbolLayerViewModel AddSymbolLayer()
@@ -669,8 +684,23 @@ public class EditorViewModel : IDisposable
     /// </summary>
     public void SetActiveLayer(SymbolLayerViewModel? layerVM)
     {
+        // 全レイヤーのIsActiveを更新
+        foreach (var layer in Layers.OfType<SymbolLayerViewModel>())
+        {
+            layer.IsActive.Value = (layer == layerVM);
+        }
+
         ActiveLayer.Value = layerVM;
         ActiveRepeat.Value = layerVM?.Repeat.Value;
+
+        // アクティブレイヤーは必ず表示対象
+        if (layerVM != null && !layerVM.IsVisible.Value)
+        {
+            layerVM.IsVisible.Value = true;
+        }
+
+        // 反復色を再生成（アクティブ状態が変わるため）
+        RequestUpdateRepeats();
     }
 
     public void Dispose()
@@ -714,4 +744,7 @@ internal class SymbolClipboardData
 
     [JsonPropertyName("localColor")]
     public Color LocalColor { get; set; }
+
+    [JsonPropertyName("isHidden")]
+    public bool IsHidden { get; set; }
 }
