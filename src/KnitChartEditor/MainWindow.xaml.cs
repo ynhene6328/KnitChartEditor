@@ -111,4 +111,30 @@ public partial class MainWindow : Window
             StatusText.Text = $"記号: {def.DisplayName}";
         }
     }
+
+    private void OnSymbolColorClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string colorName)
+        {
+            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(colorName);
+            vm.ChangeSelectedSymbolsColor(color);
+        }
+    }
+
+    private void OnLocalColorClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string colorName)
+        {
+            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(colorName);
+            vm.ChangeSelectedSymbolsLocalColor(color);
+        }
+    }
+
+    private void OnLocalColorResetClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        vm.ChangeSelectedSymbolsLocalColor(System.Windows.Media.Colors.Transparent);
+    }
 }

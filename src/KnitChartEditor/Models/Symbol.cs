@@ -32,14 +32,18 @@ public class Symbol
     /// <summary>色</summary>
     public Color Color { get; set; }
 
+    /// <summary>ローカル色（反復に影響しない個別色。Transparent=未設定）</summary>
+    public Color LocalColor { get; set; }
+
     public Symbol(string id, SymbolType symbolType, Point position)
     {
         Id = id;
         SymbolType = symbolType;
         Position = position;
-        Color = Colors.Black; // デフォルト色を黒に設定
+        Color = Colors.Black;
+        LocalColor = Colors.Transparent;
     }
 
     // JSONデシリアライズ用
-    public Symbol() { Id = string.Empty; Color = Colors.Black; }
+    public Symbol() { Id = string.Empty; Color = Colors.Black; LocalColor = Colors.Transparent; }
 }

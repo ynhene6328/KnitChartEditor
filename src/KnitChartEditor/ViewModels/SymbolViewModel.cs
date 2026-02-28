@@ -26,19 +26,22 @@ public class SymbolViewModel : IDisposable
     public ReactivePropertySlim<bool> IsSelected { get; }
     
     /// <summary>
-    /// Symbol の色。将来的にはユーザーが変更可能にする予定。
+    /// Symbol の基本色。反復コピーにも反映される。
     /// </summary>
     public ReactivePropertySlim<Color> SymbolColor { get; }
+
+    /// <summary>
+    /// ローカル色（反復に影響しない個別色オーバーライド。Transparent=未設定）。
+    /// </summary>
+    public ReactivePropertySlim<Color> LocalColor { get; }
     
     /// <summary>
-    /// 表示用のオーバーレイ色。透明以外が設定されていると、その色をそのまま表示色として採用する。
-    /// 既定値は黄色。
+    /// 選択状態の表示用オーバーレイ色。透明以外が設定されていると選択ハイライトとして採用する。
     /// </summary>
     public ReactivePropertySlim<Color> DisplayOverlayColor { get; }
     
     /// <summary>
-    /// 表示用の色。DisplayOverlayColorが透明以外なら採用し、
-    /// 透明ならSymbolColorを使用する。
+    /// 最終的な表示色。優先度: DisplayOverlayColor > LocalColor > SymbolColor
     /// </summary>
     public ReadOnlyReactivePropertySlim<Color> Color { get; }
 
@@ -69,22 +72,22 @@ public class SymbolViewModel : IDisposable
         ZIndex = new ReactivePropertySlim<int>(model.ZIndex);
         IsSelected = new ReactivePropertySlim<bool>(false);
         
-        // Symbol の色（将来的にはユーザーが変更可能）
+        // Symbol の基本色
         SymbolColor = new ReactivePropertySlim<Color>(model.Color);
+
+        // ローカル色（反復に影響しない個別色）
+        LocalColor = new ReactivePropertySlim<Color>(model.LocalColor);
         
-        // 表示用オーバーレイ色
+        // 選択状態ハイライト用
         DisplayOverlayColor = new ReactivePropertySlim<Color>(Colors.Transparent);
 
-        // Color は DisplayOverlayColor が透明以外なら採用し、透明ならSymbolColorを使用
+        // 表示色の決定: DisplayOverlayColor > LocalColor > SymbolColor
         Color = DisplayOverlayColor
-            .CombineLatest(SymbolColor, (overlay, symbolColor) =>
+            .CombineLatest(LocalColor, SymbolColor, (overlay, local, symbol) =>
             {
-                // オーバーレイ色が透明でなければ、その色をそのまま採用
-                if (overlay.A > 0)
-                {
-                    return overlay;
-                }
-                return symbolColor;
+                if (overlay.A > 0) return overlay;   // 選択ハイライト
+                if (local.A > 0) return local;        // ローカル色オーバーライド
+                return symbol;                        // 基本色
             })
             .ToReadOnlyReactivePropertySlim();
     }
@@ -99,6 +102,7 @@ public class SymbolViewModel : IDisposable
         _model.Position = Position.Value;
         _model.Rotation = Rotation.Value;
         _model.Color = SymbolColor.Value;
+        _model.LocalColor = LocalColor.Value;
         _model.FlipH = FlipH.Value;
         _model.FlipV = FlipV.Value;
         _model.ZIndex = ZIndex.Value;
@@ -113,6 +117,7 @@ public class SymbolViewModel : IDisposable
         ZIndex.Dispose();
         IsSelected.Dispose();
         SymbolColor.Dispose();
+        LocalColor.Dispose();
         DisplayOverlayColor.Dispose();
         Color.Dispose();
         

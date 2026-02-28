@@ -87,6 +87,23 @@
                         IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
                         AutoToolTipPlacement="TopLeft" TickFrequency="1" IsSnapToTickEnabled="True"
                         VerticalAlignment="Center" />
+                <Separator />
+                <TextBlock Text="色: " VerticalAlignment="Center" Margin="4,0" />
+                <Button Width="20" Height="20" Margin="1" Background="Black" Tag="Black" Click="OnSymbolColorClick" ToolTip="黒" />
+                <Button Width="20" Height="20" Margin="1" Background="Red" Tag="Red" Click="OnSymbolColorClick" ToolTip="赤" />
+                <Button Width="20" Height="20" Margin="1" Background="Blue" Tag="Blue" Click="OnSymbolColorClick" ToolTip="青" />
+                <Button Width="20" Height="20" Margin="1" Background="Green" Tag="Green" Click="OnSymbolColorClick" ToolTip="緑" />
+                <Button Width="20" Height="20" Margin="1" Background="Gray" Tag="Gray" Click="OnSymbolColorClick" ToolTip="灰" />
+                <Button Width="20" Height="20" Margin="1" Background="Orange" Tag="Orange" Click="OnSymbolColorClick" ToolTip="橙" />
+                <Separator />
+                <TextBlock Text="個別色: " VerticalAlignment="Center" Margin="4,0" />
+                <Button Width="20" Height="20" Margin="1" Background="Black" Tag="Black" Click="OnLocalColorClick" ToolTip="黒(個別)" />
+                <Button Width="20" Height="20" Margin="1" Background="Red" Tag="Red" Click="OnLocalColorClick" ToolTip="赤(個別)" />
+                <Button Width="20" Height="20" Margin="1" Background="Blue" Tag="Blue" Click="OnLocalColorClick" ToolTip="青(個別)" />
+                <Button Width="20" Height="20" Margin="1" Background="Green" Tag="Green" Click="OnLocalColorClick" ToolTip="緑(個別)" />
+                <Button Width="20" Height="20" Margin="1" Background="Gray" Tag="Gray" Click="OnLocalColorClick" ToolTip="灰(個別)" />
+                <Button Width="20" Height="20" Margin="1" Background="Orange" Tag="Orange" Click="OnLocalColorClick" ToolTip="橙(個別)" />
+                <Button Content="✕" Width="20" Height="20" Margin="1" Click="OnLocalColorResetClick" ToolTip="個別色リセット" FontSize="10" />
             </ToolBar>
         </ToolBarTray>
 

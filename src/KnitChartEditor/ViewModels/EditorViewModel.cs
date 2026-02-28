@@ -429,6 +429,7 @@ public class EditorViewModel : IDisposable
                 FlipH = symbol.FlipH.Value,
                 FlipV = symbol.FlipV.Value,
                 SymbolColor = symbol.SymbolColor.Value,
+                LocalColor = symbol.LocalColor.Value,
             });
         }
 
@@ -486,6 +487,7 @@ public class EditorViewModel : IDisposable
                     FlipH = symbolData.FlipH,
                     FlipV = symbolData.FlipV,
                     Color = symbolData.SymbolColor,
+                    LocalColor = symbolData.LocalColor,
                 };
 
                 // ViewModel を生成
@@ -556,6 +558,31 @@ public class EditorViewModel : IDisposable
         RequestUpdateRepeats();
     }
 
+    /// <summary>
+    /// 選択中の記号の基本色を変更する（反復コピーにも反映）。
+    /// </summary>
+    public void ChangeSelectedSymbolsColor(Color color)
+    {
+        foreach (var symbol in SelectedSymbols)
+        {
+            symbol.SymbolColor.Value = color;
+            symbol.SyncToModel();
+        }
+        RequestUpdateRepeats();
+    }
+
+    /// <summary>
+    /// 選択中の記号のローカル色を変更する（反復コピーには影響しない）。
+    /// </summary>
+    public void ChangeSelectedSymbolsLocalColor(Color color)
+    {
+        foreach (var symbol in SelectedSymbols)
+        {
+            symbol.LocalColor.Value = color;
+            symbol.SyncToModel();
+        }
+    }
+
     public void Dispose()
     {
         foreach (var layer in Layers)
@@ -593,4 +620,7 @@ internal class SymbolClipboardData
 
     [JsonPropertyName("color")]
     public Color SymbolColor { get; set; }
+
+    [JsonPropertyName("localColor")]
+    public Color LocalColor { get; set; }
 }
