@@ -114,6 +114,41 @@
             </StatusBarItem>
         </StatusBar>
 
+        <!-- レイヤー管理パネル -->
+        <Border DockPanel.Dock="Left" Width="150" BorderBrush="Gray" BorderThickness="0,0,1,0" Background="#F5F5F5">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="レイヤー" FontWeight="Bold"
+                           Margin="8,6" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="4">
+                    <Button Content="＋" Width="28" Height="24" Margin="2"
+                            Click="OnAddLayerClick" ToolTip="レイヤー追加" />
+                    <Button Content="－" Width="28" Height="24" Margin="2"
+                            Click="OnRemoveLayerClick" ToolTip="レイヤー削除" />
+                </StackPanel>
+                <ListBox x:Name="LayerListBox"
+                         ItemsSource="{Binding Layers}"
+                         SelectionChanged="OnLayerSelectionChanged"
+                         Margin="4">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="(画像レイヤー)" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LayerType}" Value="Symbol">
+                                                <Setter Property="Text" Value="{Binding DisplayName.Value}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
         <!-- 編集キャンバス -->
         <views:EditorView x:Name="MainEditorView" DataContext="{Binding}" />
     </DockPanel>

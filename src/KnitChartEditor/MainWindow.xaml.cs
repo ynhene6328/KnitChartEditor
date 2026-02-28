@@ -137,4 +137,31 @@ public partial class MainWindow : Window
         if (DataContext is not EditorViewModel vm) return;
         vm.ChangeSelectedSymbolsLocalColor(System.Windows.Media.Colors.Transparent);
     }
+
+    private void OnAddLayerClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        var newLayer = vm.AddSymbolLayer();
+        LayerListBox.SelectedItem = newLayer;
+    }
+
+    private void OnRemoveLayerClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel vm) return;
+        if (vm.ActiveLayer.Value != null)
+        {
+            vm.RemoveSymbolLayer(vm.ActiveLayer.Value);
+            LayerListBox.SelectedItem = vm.ActiveLayer.Value;
+        }
+    }
+
+    private void OnLayerSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (DataContext is EditorViewModel vm && LayerListBox.SelectedItem is SymbolLayerViewModel selectedLayer)
+        {
+            vm.SetActiveLayer(selectedLayer);
+            StatusText.Text = $"レイヤー: {selectedLayer.DisplayName.Value}";
+        }
+    }
 }

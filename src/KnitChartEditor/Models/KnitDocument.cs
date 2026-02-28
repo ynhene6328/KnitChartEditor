@@ -13,10 +13,6 @@ public class KnitDocument
     [JsonInclude]
     public ObservableCollection<LayerBase> Layers { get; private set; } = [];
 
-    /// <summary>反復定義のコレクション</summary>
-    [JsonInclude]
-    public ObservableCollection<Repeat> Repeats { get; private set; } = [];
-
     /// <summary>
     /// 新規ドキュメントを作成する。既定のレイヤー構成を持つ。
     /// </summary>
@@ -24,7 +20,7 @@ public class KnitDocument
     {
         var doc = new KnitDocument();
         doc.Layers.Add(new ImageLayer("image-layer-1") { ZIndex = 0 });
-        doc.Layers.Add(new SymbolLayer("symbol-layer-1") { ZIndex = 10 });
+        doc.Layers.Add(new SymbolLayer("symbol-layer-1") { ZIndex = 10, DisplayName = "レイヤー1" });
         return doc;
     }
 }

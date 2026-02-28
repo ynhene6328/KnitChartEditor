@@ -61,11 +61,14 @@ public class EditorViewModel : IDisposable
     /// <summary>ビューポートの表示位置オフセット（パン）</summary>
     public ReactivePropertySlim<Point> ViewportOffset { get; }
 
-    /// <summary>反復定義のコレクション</summary>
+    /// <summary>反復定義のコレクション（全レイヤーのRepeatを集約、描画用）</summary>
     public ObservableCollection<RepeatViewModel> Repeats { get; } = [];
 
     /// <summary>現在アクティブな（編集対象の）反復設定</summary>
     public ReactivePropertySlim<RepeatViewModel?> ActiveRepeat { get; }
+
+    /// <summary>現在アクティブな（編集対象の）記号レイヤー</summary>
+    public ReactivePropertySlim<SymbolLayerViewModel?> ActiveLayer { get; }
 
     /// <summary>画像エクスポート中かどうか</summary>
     public ReactivePropertySlim<bool> IsExporting { get; }
@@ -81,6 +84,7 @@ public class EditorViewModel : IDisposable
         SelectedSymbol = new ReactivePropertySlim<SymbolViewModel?>();
         SelectedSymbols = [];
         ActiveRepeat = new ReactivePropertySlim<RepeatViewModel?>();
+        ActiveLayer = new ReactivePropertySlim<SymbolLayerViewModel?>();
         IsExporting = new ReactivePropertySlim<bool>(false);
 
         ViewportScale = new ReactivePropertySlim<double>(1.0);
@@ -127,11 +131,24 @@ public class EditorViewModel : IDisposable
         foreach (var repeat in Repeats) repeat.Dispose();
         Repeats.Clear();
         ClearSelection();
+        ActiveLayer.Value = null;
 
         // Model のレイヤーから ViewModel を生成
         foreach (var layer in _document.Layers)
         {
-            Layers.Add(CreateLayerViewModel(layer));
+            var layerVM = CreateLayerViewModel(layer);
+            Layers.Add(layerVM);
+
+            // SymbolLayer の場合、レイヤーまたはモデルに Repeat があれば初期化
+            if (layerVM is SymbolLayerViewModel symbolLayerVM && layer is SymbolLayer symbolLayer)
+            {
+                if (symbolLayer.Repeat != null)
+                {
+                    var repeatVM = new RepeatViewModel(symbolLayer.Repeat, () => symbolLayerVM.Symbols);
+                    symbolLayerVM.Repeat.Value = repeatVM;
+                    Repeats.Add(repeatVM);
+                }
+            }
         }
 
         // 背景スケールの初期値を画像レイヤーから取得して同期
@@ -141,15 +158,12 @@ public class EditorViewModel : IDisposable
             BackgroundImageScale.Value = initialImageLayer.Scale.Value;
         }
 
-        // Model のリピートから ViewModel を生成
-        foreach (var repeat in _document.Repeats)
+        // 最初のシンボルレイヤーをアクティブに
+        var firstSymbolLayer = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+        if (firstSymbolLayer != null)
         {
-            Repeats.Add(new RepeatViewModel(repeat, GetSymbolsForRepeat));
-        }
-
-        if (Repeats.Count > 0)
-        {
-            ActiveRepeat.Value = Repeats[0];
+            ActiveLayer.Value = firstSymbolLayer;
+            ActiveRepeat.Value = firstSymbolLayer.Repeat.Value;
         }
         
         RequestUpdateRepeats();
@@ -188,10 +202,9 @@ public class EditorViewModel : IDisposable
         }
     }
 
-    private IEnumerable<SymbolViewModel> GetSymbolsForRepeat()
+    private IEnumerable<SymbolViewModel> GetSymbolsForLayer(SymbolLayerViewModel layerVM)
     {
-        var targetLayerVM = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
-        return targetLayerVM?.Symbols ?? Enumerable.Empty<SymbolViewModel>();
+        return layerVM.Symbols;
     }
 
     /// <summary>
@@ -211,26 +224,37 @@ public class EditorViewModel : IDisposable
     /// </summary>
     public void AddRepeat(Point center)
     {
+        var activeLayer = ActiveLayer.Value;
+        if (activeLayer == null) return;
+
+        // 既に反復が設定されている場合は中心点のみ更新
+        if (activeLayer.Repeat.Value != null)
+        {
+            activeLayer.Repeat.Value.Center.Value = center;
+            activeLayer.Repeat.Value.UpdateVirtualSymbols();
+            return;
+        }
+
         var repeatModel = new Repeat(Guid.NewGuid().ToString(), RepeatType.CircularSector);
-        if (repeatModel.Source.Region is AnnularSectorRegion region)
+        repeatModel.Source.Region = new AnnularSectorRegion
         {
-            region.Center = center;
-        }
-        else
+            Center = center,
+            StartAngle = 0,
+            SweepAngle = 30,
+            InnerRadius = 0,
+            OuterRadius = 1000
+        };
+
+        // Modelに設定
+        var layerModel = _document.Layers.FirstOrDefault(l => l.Id == activeLayer.Id) as SymbolLayer;
+        if (layerModel != null)
         {
-            repeatModel.Source.Region = new AnnularSectorRegion
-            {
-                Center = center,
-                StartAngle = 0,
-                SweepAngle = 30,
-                InnerRadius = 0,
-                OuterRadius = 1000
-            };
+            layerModel.Repeat = repeatModel;
         }
-        
-        _document.Repeats.Add(repeatModel);
-        
-        var repeatViewModel = new RepeatViewModel(repeatModel, GetSymbolsForRepeat);
+
+        // ViewModelに設定
+        var repeatViewModel = new RepeatViewModel(repeatModel, () => activeLayer.Symbols);
+        activeLayer.Repeat.Value = repeatViewModel;
         Repeats.Add(repeatViewModel);
         repeatViewModel.UpdateVirtualSymbols();
         
@@ -325,8 +349,8 @@ public class EditorViewModel : IDisposable
     /// </summary>
     public void PlaceSymbol(Point center, Size canvasSize)
     {
-        // 編集対象のレイヤー（現在は簡易的に最初の記号レイヤーを使用）
-        var targetLayerVM = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+        // 編集対象のレイヤー（アクティブレイヤー）
+        var targetLayerVM = ActiveLayer.Value;
         if (targetLayerVM == null) return;
 
         // 記号定義の取得
@@ -462,7 +486,7 @@ public class EditorViewModel : IDisposable
                 return pastedSymbols;
 
             // 編集対象のレイヤー
-            var targetLayerVM = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+            var targetLayerVM = ActiveLayer.Value;
             if (targetLayerVM == null)
                 return pastedSymbols;
 
@@ -583,6 +607,72 @@ public class EditorViewModel : IDisposable
         }
     }
 
+    /// <summary>
+    /// 新しい記号レイヤーを追加する。
+    /// </summary>
+    public SymbolLayerViewModel AddSymbolLayer()
+    {
+        int layerCount = Layers.OfType<SymbolLayerViewModel>().Count();
+        var layerId = $"symbol-layer-{Guid.NewGuid().ToString()[..8]}";
+        var displayName = $"レイヤー{layerCount + 1}";
+        var layerModel = new SymbolLayer(layerId)
+        {
+            ZIndex = 10 + layerCount * 10,
+            DisplayName = displayName
+        };
+        _document.Layers.Add(layerModel);
+
+        var layerVM = new SymbolLayerViewModel(layerModel);
+        Layers.Add(layerVM);
+
+        // 新しいレイヤーをアクティブに
+        SetActiveLayer(layerVM);
+
+        return layerVM;
+    }
+
+    /// <summary>
+    /// 指定の記号レイヤーを削除する。
+    /// </summary>
+    public void RemoveSymbolLayer(SymbolLayerViewModel layerVM)
+    {
+        if (Layers.OfType<SymbolLayerViewModel>().Count() <= 1)
+            return; // 最後の1つは削除不可
+
+        // このレイヤーのRepeatをRepeatsから削除
+        if (layerVM.Repeat.Value != null)
+        {
+            Repeats.Remove(layerVM.Repeat.Value);
+        }
+
+        // 選択状態をクリア
+        ClearSelection();
+
+        // ViewModelとModelから削除
+        Layers.Remove(layerVM);
+        var layerModel = _document.Layers.FirstOrDefault(l => l.Id == layerVM.Id);
+        if (layerModel != null)
+        {
+            _document.Layers.Remove(layerModel);
+        }
+        layerVM.Dispose();
+
+        // アクティブレイヤーを切り替え
+        var nextLayer = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
+        SetActiveLayer(nextLayer);
+
+        RequestUpdateRepeats();
+    }
+
+    /// <summary>
+    /// アクティブレイヤーを切り替える。
+    /// </summary>
+    public void SetActiveLayer(SymbolLayerViewModel? layerVM)
+    {
+        ActiveLayer.Value = layerVM;
+        ActiveRepeat.Value = layerVM?.Repeat.Value;
+    }
+
     public void Dispose()
     {
         foreach (var layer in Layers)
@@ -593,6 +683,7 @@ public class EditorViewModel : IDisposable
         SelectedSymbolType.Dispose();
         SelectedSymbol.Dispose();
         ActiveRepeat.Dispose();
+        ActiveLayer.Dispose();
         IsExporting.Dispose();
         BackgroundImageScale.Dispose();
     }

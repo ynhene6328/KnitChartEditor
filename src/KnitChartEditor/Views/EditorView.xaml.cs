@@ -179,16 +179,7 @@ public partial class EditorView : UserControl
         // 反復設定ツールの場合
         if (vm.SelectedTool.Value == EditorTool.Repeat)
         {
-            if (vm.Repeats.Count == 0)
-            {
-                vm.AddRepeat(logicPoint);
-            }
-            else
-            {
-                var repeat = vm.Repeats[0];
-                repeat.Center.Value = logicPoint;
-                repeat.UpdateVirtualSymbols();
-            }
+            vm.AddRepeat(logicPoint);
             
             _isDraggingRepeatArea = true;
             _lastMousePosition = logicPoint;
@@ -271,11 +262,10 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (_isDraggingRepeatArea && vm.Repeats.Count > 0)
+        if (_isDraggingRepeatArea && vm.ActiveRepeat.Value != null)
         {
             var currentLogicPos = e.GetPosition(LayersControl);
-            var repeat = vm.Repeats[0]; // TODO: 複数対応時は選択されたものにする
-            repeat.Center.Value = currentLogicPos;
+            vm.ActiveRepeat.Value.Center.Value = currentLogicPos;
             _lastMousePosition = currentLogicPos;
             return; // Center.SubscribeがUpdateVirtualSymbolsを呼ぶ
         }

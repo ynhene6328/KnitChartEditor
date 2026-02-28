@@ -74,9 +74,15 @@ public class SymbolLayer : LayerBase
 {
     public override LayerType LayerType => LayerType.Symbol;
 
+    /// <summary>レイヤーの表示名</summary>
+    public string DisplayName { get; set; } = string.Empty;
+
     /// <summary>このレイヤーに属する記号のコレクション</summary>
     [JsonInclude]
     public ObservableCollection<Symbol> Symbols { get; private set; } = [];
+
+    /// <summary>このレイヤーの反復設定（null=未設定）</summary>
+    public Repeat? Repeat { get; set; }
 
     public SymbolLayer(string id) : base(id) { }
 

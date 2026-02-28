@@ -129,10 +129,19 @@ public class SymbolLayerViewModel : LayerViewModelBase
 {
     public override LayerType LayerType => LayerType.Symbol;
 
+    /// <summary>レイヤー表示名</summary>
+    public ReactivePropertySlim<string> DisplayName { get; }
+
     public ObservableCollection<SymbolViewModel> Symbols { get; } = [];
+
+    /// <summary>このレイヤーの反復設定ViewModel（null=未設定）</summary>
+    public ReactivePropertySlim<RepeatViewModel?> Repeat { get; }
 
     public SymbolLayerViewModel(SymbolLayer model) : base(model)
     {
+        DisplayName = new ReactivePropertySlim<string>(
+            string.IsNullOrEmpty(model.DisplayName) ? model.Id : model.DisplayName);
+        Repeat = new ReactivePropertySlim<RepeatViewModel?>(null);
     }
 
     public override void Dispose()
@@ -141,6 +150,9 @@ public class SymbolLayerViewModel : LayerViewModelBase
         {
             symbol.Dispose();
         }
+        Repeat.Value?.Dispose();
+        Repeat.Dispose();
+        DisplayName.Dispose();
         base.Dispose();
     }
 }
