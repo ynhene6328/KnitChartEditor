@@ -125,6 +125,10 @@ public partial class EditorView : UserControl
         // ヒットテスト実行
         var screenPoint = e.GetPosition(rootElement);
 
+        var vm = (EditorViewModel)DataContext;
+        var activeLayer = vm.Layers.OfType<SymbolLayerViewModel>().FirstOrDefault(layer => layer.IsActive.Value);
+        if (activeLayer == null) return null;
+
         System.Windows.Media.VisualTreeHelper.HitTest(
             rootElement,
             null, 
@@ -133,7 +137,8 @@ public partial class EditorView : UserControl
                 if (result.VisualHit is System.Windows.Shapes.Rectangle rect &&
                     FindAncestorDataContext<SymbolViewModel>(rect) is SymbolViewModel symbolVM)
                 {
-                    if (IsPixelVisible(rect, screenPoint, rootElement, symbolVM.CachedHitTestBitmap))
+                    if (activeLayer.Symbols.Contains(symbolVM) &&
+                        IsPixelVisible(rect, screenPoint, rootElement, symbolVM.CachedHitTestBitmap))
                     {
                         hitSymbol = symbolVM;
                         return System.Windows.Media.HitTestResultBehavior.Stop;
@@ -373,25 +378,25 @@ public partial class EditorView : UserControl
             if (_isRectSelecting)
             {
                 var vm = (EditorViewModel)DataContext;
-                var endLogicPos = e.GetPosition(LayersControl);
+                var activeLayer = vm.Layers.OfType<SymbolLayerViewModel>().FirstOrDefault(layer => layer.IsActive.Value);
+                if (activeLayer != null){
 
-                double x1 = Math.Min(_rectSelectStartLogic.X, endLogicPos.X);
-                double y1 = Math.Min(_rectSelectStartLogic.Y, endLogicPos.Y);
-                double x2 = Math.Max(_rectSelectStartLogic.X, endLogicPos.X);
-                double y2 = Math.Max(_rectSelectStartLogic.Y, endLogicPos.Y);
-                var selectionRect = new Rect(x1, y1, x2 - x1, y2 - y1);
+                    var endLogicPos = e.GetPosition(LayersControl);
 
-                // Ctrlキー判定（追加選択）
-                bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
-                if (!isCtrlPressed)
-                {
-                    vm.ClearSelection();
-                }
+                    double x1 = Math.Min(_rectSelectStartLogic.X, endLogicPos.X);
+                    double y1 = Math.Min(_rectSelectStartLogic.Y, endLogicPos.Y);
+                    double x2 = Math.Max(_rectSelectStartLogic.X, endLogicPos.X);
+                    double y2 = Math.Max(_rectSelectStartLogic.Y, endLogicPos.Y);
+                    var selectionRect = new Rect(x1, y1, x2 - x1, y2 - y1);
 
-                // 矩形内のシンボルを全て選択
-                foreach (var layer in vm.Layers.OfType<SymbolLayerViewModel>())
-                {
-                    foreach (var symbol in layer.Symbols)
+                    // Ctrlキー判定（追加選択）
+                    bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+                    if (!isCtrlPressed)
+                    {
+                        vm.ClearSelection();
+                    }
+
+                    foreach (var symbol in activeLayer.Symbols)
                     {
                         if (selectionRect.Contains(symbol.Position.Value))
                         {
