@@ -88,6 +88,9 @@ public class RepeatViewModel : IDisposable
         {
             collectionChanged.CollectionChanged += (s, e) => UpdateVirtualSymbols();
         }
+
+        // 初期化：ガイドラインなどを描画するために一回実行
+        UpdateVirtualSymbols();
     }
 
     /// <summary>
@@ -102,6 +105,9 @@ public class RepeatViewModel : IDisposable
         VirtualSymbols.Clear();
         if (!_model.Enabled || _model.Source.Region is not AnnularSectorRegion region) return;
 
+        // シンボルの有無に関わらず、毎回ガイドラインを更新する
+        UpdateGuideGeometry(region);
+
         var symbols = _getSymbolsFunc();
         if (symbols == null) return;
 
@@ -110,9 +116,6 @@ public class RepeatViewModel : IDisposable
 
         // 反復回数 （例: 30度なら360/30-1 = 11回）
         int repeatCount = (int)(360 / sweep) - 1; 
-
-        // ここでガイドライン用のGeometryも更新する
-        UpdateGuideGeometry(region);
 
         if (repeatCount <= 0) return;
 

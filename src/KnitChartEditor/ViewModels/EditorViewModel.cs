@@ -255,10 +255,10 @@ public class EditorViewModel : IDisposable
         }
 
         // ViewModelに設定
-        var repeatViewModel = new RepeatViewModel(repeatModel, () => activeLayer.Symbols);
+        var repeatViewModel = new RepeatViewModel(repeatModel, () => activeLayer.Symbols, activeLayer.IsActive.Value);
         activeLayer.Repeat.Value = repeatViewModel;
         Repeats.Add(repeatViewModel);
-        repeatViewModel.UpdateVirtualSymbols();
+        repeatViewModel.UpdateVirtualSymbols(activeLayer.IsActive.Value);
         
         ActiveRepeat.Value = repeatViewModel;
     }
