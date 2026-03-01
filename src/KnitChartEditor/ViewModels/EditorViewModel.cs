@@ -162,8 +162,7 @@ public class EditorViewModel : IDisposable
         var firstSymbolLayer = Layers.OfType<SymbolLayerViewModel>().FirstOrDefault();
         if (firstSymbolLayer != null)
         {
-            ActiveLayer.Value = firstSymbolLayer;
-            ActiveRepeat.Value = firstSymbolLayer.Repeat.Value;
+            SetActiveLayer(firstSymbolLayer);
         }
         
         RequestUpdateRepeats();
