@@ -26,6 +26,7 @@ public partial class EditorView : UserControl
     private bool _isRectSelecting;
     private bool _rectSelectPending;
     private Point _rectSelectStartLogic;
+    private bool _isCtrlPressed;
 
     public void ExportToPng(string filePath)
     {
@@ -213,12 +214,12 @@ public partial class EditorView : UserControl
             var hitSymbol = GetHitSymbol(sender, e);
 
             // Ctrl キーまたは Shift キーの状態を確認
-            bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            _isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
 
             if (hitSymbol != null)
             {
                 // Ctrl キーが押されていない場合、既存の選択をクリア
-                if (!isCtrlPressed && !vm.SelectedSymbols.Contains(hitSymbol))
+                if (!_isCtrlPressed && !vm.SelectedSymbols.Contains(hitSymbol))
                 {
                     vm.ClearSelection();
                 }
@@ -238,7 +239,7 @@ public partial class EditorView : UserControl
             else
             {
                 // 空白領域のクリック：矩形選択の準備を開始
-                if (!isCtrlPressed)
+                if (!_isCtrlPressed)
                 {
                     vm.ClearSelection();
                 }
@@ -320,9 +321,9 @@ public partial class EditorView : UserControl
         {
             // 論理座標での移動量計算
             var currentLogicPos = e.GetPosition(LayersControl);
-
-            // Ctrl キーまたは Shift キーの状態を確認
-            bool isCtrlPressed = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            
+            // Ctrl キーの状態はマウス押下時の状態を使用
+            // Shift キーの状態を確認
             bool isShiftPressed = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
             if(isShiftPressed)
@@ -344,7 +345,7 @@ public partial class EditorView : UserControl
             var moveFlag = offset.X != 0 && offset.Y != 0;
 
             // Ctrl+ドラッグ：最初の移動イベントでコピーを実行し、その後は貼り付けたシンボルを移動
-            if (isCtrlPressed && _isFirstDragMove && moveFlag)
+            if (_isCtrlPressed && _isFirstDragMove && moveFlag)
             {
                 vm.CopySelectedSymbols();
                 var pastedSymbols = vm.PasteSymbols(0, 0);
