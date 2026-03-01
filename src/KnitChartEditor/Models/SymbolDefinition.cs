@@ -24,6 +24,11 @@ public enum SymbolType
 
     /// <summary>長編み</summary>
     DoubleCrochet,
+
+    /// <summary>玉編み長編み3目</summary>
+    Cluster3DC,
+    /// <summary>玉編み長編み4目</summary>
+    Cluster4DC,
 }
 
 /// <summary>

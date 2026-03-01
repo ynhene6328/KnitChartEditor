@@ -433,6 +433,8 @@ public class EditorViewModel : IDisposable
             new SymbolDefinition(SymbolType.HalfDoubleCrochet, "中長編み", $"{BaseUri}中長編み.png"),
             new SymbolDefinition(SymbolType.SlipStitch, "引き抜き編み", $"{BaseUri}引き抜き編み.png"),
             new SymbolDefinition(SymbolType.DoubleCrochet, "長編み", $"{BaseUri}長編み.png"),
+            new SymbolDefinition(SymbolType.Cluster3DC, "玉編み長編み3目", $"{BaseUri}玉編み長編み3目.png"),
+            new SymbolDefinition(SymbolType.Cluster4DC, "玉編み長編み4目", $"{BaseUri}玉編み長編み4目.png"),
         ];
     }
 
