@@ -26,77 +26,6 @@
             <MenuItem Header="表示(_V)" />
         </Menu>
 
-        <!-- ツールバー -->
-        <ToolBarTray DockPanel.Dock="Top">
-            <!-- 記号レイヤー用ツール -->
-            <ToolBar>
-                <ToolBar.Style>
-                    <Style TargetType="ToolBar">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Symbol">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ToolBar.Style>
-                <RadioButton Content="選択" GroupName="Tool"
-                             IsChecked="True"
-                             Checked="OnSelectToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-                <RadioButton Content="配置" GroupName="Tool"
-                             Checked="OnPlaceToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-                <RadioButton Content="反復" GroupName="Tool"
-                             Checked="OnRepeatToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-                <Separator />
-                <TextBlock Text="記号: " VerticalAlignment="Center" Margin="4,0" />
-                <ComboBox ItemsSource="{Binding SymbolDefinitions}"
-                          SelectedIndex="0"
-                          SelectionChanged="OnSymbolTypeChanged"
-                          MinWidth="120">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type models:SymbolDefinition}">
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{Binding ImageSource, TargetNullValue={x:Null}}"
-                                       Width="24" Height="24"
-                                       Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding DisplayName}"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </ToolBar>
-
-            <!-- 画像レイヤー用ツール -->
-            <ToolBar>
-                <ToolBar.Style>
-                    <Style TargetType="ToolBar">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Image">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ToolBar.Style>
-                <RadioButton Content="選択" GroupName="Tool"
-                             IsChecked="True"
-                             Checked="OnSelectToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-                <RadioButton Content="背景位置" GroupName="Tool"
-                             Checked="OnAdjustBackgroundToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-            </ToolBar>
-        </ToolBarTray>
-
         <!-- ステータスバー -->
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem>
@@ -104,21 +33,22 @@
             </StatusBarItem>
         </StatusBar>
 
-        <!-- レイヤー管理パネル -->
-        <Border DockPanel.Dock="Left" Width="150" BorderBrush="Gray" BorderThickness="0,0,1,0" Background="#F5F5F5">
+        <!-- 左パネル（レイヤー + ツール） -->
+        <Border DockPanel.Dock="Left" Width="160" BorderBrush="Gray" BorderThickness="0,0,1,0" Background="#F5F5F5">
             <DockPanel>
+                <!-- レイヤーパネル -->
                 <TextBlock DockPanel.Dock="Top" Text="レイヤー" FontWeight="Bold"
                            Margin="8,6" />
-                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="4">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,4,4">
                     <Button Content="＋" Width="28" Height="24" Margin="2"
                             Click="OnAddLayerClick" ToolTip="レイヤー追加" />
                     <Button Content="－" Width="28" Height="24" Margin="2"
                             Click="OnRemoveLayerClick" ToolTip="レイヤー削除" />
                 </StackPanel>
-                <ListBox x:Name="LayerListBox"
+                <ListBox x:Name="LayerListBox" DockPanel.Dock="Top"
                          ItemsSource="{Binding Layers}"
                          SelectionChanged="OnLayerSelectionChanged"
-                         Margin="4">
+                         Margin="4,0,4,4" MaxHeight="180">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
@@ -145,6 +75,94 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <!-- ツールパネル（記号レイヤー選択時のみ表示） -->
+                <Border DockPanel.Dock="Top" BorderBrush="LightGray" BorderThickness="0,1,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Symbol">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="ツール" FontWeight="Bold" Margin="8,6" />
+
+                        <!-- 反復グループ -->
+                        <TextBlock DockPanel.Dock="Top" Text="反復" Margin="8,2,8,2" Foreground="#555" FontSize="11" />
+                        <StackPanel DockPanel.Dock="Top" Margin="4,0,4,8">
+                            <ToggleButton x:Name="RepeatCircularToggle"
+                                          Content="⭯ 円形反復"
+                                          HorizontalContentAlignment="Left"
+                                          Padding="8,4" Margin="0,2"
+                                          Checked="OnRepeatToolChecked"
+                                          Unchecked="OnRepeatToolUnchecked" />
+                        </StackPanel>
+
+                        <!-- シンボルグループ -->
+                        <TextBlock DockPanel.Dock="Top" Text="配置記号" Margin="8,2,8,2" Foreground="#555" FontSize="11" />
+                        <!-- Tool Panel 全体に広げるために、ScrollViewer を配置 -->
+                        <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" Margin="4,0,4,4">
+                            <ItemsControl x:Name="SymbolToolItemsControl"
+                                          ItemsSource="{Binding SymbolDefinitions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type models:SymbolDefinition}">
+                                        <ToggleButton Margin="2" Padding="4"
+                                                      Checked="OnSymbolToolChecked"
+                                                      Unchecked="OnSymbolToolUnchecked"
+                                                      ToolTip="{Binding DisplayName}">
+                                            <!-- ToggleButton自体の状態管理をコードビハインドで行うため Tag に SymbolDefinition を仕込む -->
+                                            <ToggleButton.Tag>
+                                                <Binding Path="." />
+                                            </ToggleButton.Tag>
+                                            <Image Source="{Binding ImageSource, TargetNullValue={x:Null}}"
+                                                   Width="24" Height="24" />
+                                        </ToggleButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- 画像レイヤー用ツール -->
+                        <StackPanel DockPanel.Dock="Top" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 画像レイヤー用ツールパネル -->
+                <Border DockPanel.Dock="Top" BorderBrush="LightGray" BorderThickness="0,1,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Image">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="ツール" FontWeight="Bold" Margin="8,6" />
+                        <StackPanel DockPanel.Dock="Top" Margin="4,0,4,4">
+                            <ToggleButton x:Name="AdjustBgToggle"
+                                          Content="🗃 背景位置調整"
+                                          HorizontalContentAlignment="Left"
+                                          Padding="8,4" Margin="0,2"
+                                          Checked="OnAdjustBackgroundToolChecked"
+                                          Unchecked="OnAdjustBackgroundToolUnchecked" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- 余白埋め -->
+                <Border />
             </DockPanel>
         </Border>
 

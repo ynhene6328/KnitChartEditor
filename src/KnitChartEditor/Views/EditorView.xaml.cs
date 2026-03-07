@@ -191,6 +191,13 @@ public partial class EditorView : UserControl
             _lastMousePosition = logicPoint;
             ((IInputElement)sender).CaptureMouse();
             e.Handled = true;
+
+            // 配置後、選択モードに自動復帰
+            vm.SelectedTool.Value = EditorTool.Select;
+            if (Application.Current.MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.ResetToolSelection();
+            }
             return;
         }
 

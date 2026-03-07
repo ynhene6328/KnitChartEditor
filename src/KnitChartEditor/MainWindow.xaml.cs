@@ -62,53 +62,143 @@ public partial class MainWindow : Window
         Close();
     }
 
-    private void OnSelectToolChecked(object sender, RoutedEventArgs e)
+    private void OnSymbolToolChecked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm)
+        if (DataContext is not EditorViewModel vm) return;
+        if (sender is not System.Windows.Controls.Primitives.ToggleButton toggleButton) return;
+        if (toggleButton.Tag is not SymbolDefinition def) return;
+
+        // 他のシンボルのトグルボタンをオフにする（ラジオボタン的な挙動）
+        UncheckOtherSymbolToggles(toggleButton);
+
+        // 配置モードに切替
+        vm.SelectedSymbolType.Value = def.SymbolType;
+        vm.SelectedTool.Value = EditorTool.Place;
+
+        // 反復トグルを解除
+        RepeatCircularToggle.IsChecked = false;
+
+        StatusText.Text = $"配置: {def.DisplayName}";
+    }
+
+    private void OnSymbolToolUnchecked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (DataContext is not EditorViewModel vm) return;
+
+        // 選択解除 → 選択モードに戻る
+        if (vm.SelectedTool.Value == EditorTool.Place)
         {
             vm.SelectedTool.Value = EditorTool.Select;
-            StatusText.Text = "選択ツール";
+            StatusText.Text = "選択モード";
         }
     }
 
-    private void OnPlaceToolChecked(object sender, RoutedEventArgs e)
+    private void UncheckOtherSymbolToggles(System.Windows.Controls.Primitives.ToggleButton currentToggle)
     {
-        if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm)
+        if (SymbolToolItemsControl == null) return;
+        
+        for (int i = 0; i < SymbolToolItemsControl.Items.Count; i++)
         {
-            vm.SelectedTool.Value = EditorTool.Place;
-            StatusText.Text = "配置ツール";
+            var container = SymbolToolItemsControl.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+            if (container != null)
+            {
+                var toggle = FindVisualChild<System.Windows.Controls.Primitives.ToggleButton>(container);
+                if (toggle != null && toggle != currentToggle)
+                {
+                    toggle.IsChecked = false;
+                }
+            }
         }
+    }
+
+    private T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T typedChild)
+            {
+                return typedChild;
+            }
+            var result = FindVisualChild<T>(child);
+            if (result != null)
+            {
+                return result;
+            }
+        }
+        return null;
     }
 
     private void OnRepeatToolChecked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm)
-        {
-            vm.SelectedTool.Value = EditorTool.Repeat;
-            StatusText.Text = "反復設定ツール";
-        }
+        if (DataContext is not EditorViewModel vm) return;
+
+        vm.SelectedTool.Value = EditorTool.Repeat;
+
+        // シンボル選択を解除
+        UncheckOtherSymbolToggles(null!);
+
+        StatusText.Text = "反復設定モード";
+    }
+
+    private void OnRepeatToolUnchecked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (DataContext is not EditorViewModel vm) return;
+
+        vm.SelectedTool.Value = EditorTool.Select;
+        StatusText.Text = "選択モード";
     }
 
     private void OnAdjustBackgroundToolChecked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm)
-        {
-            vm.SelectedTool.Value = EditorTool.AdjustBackground;
-            StatusText.Text = "背景位置調整ツール";
-        }
+        if (DataContext is not EditorViewModel vm) return;
+
+        vm.SelectedTool.Value = EditorTool.AdjustBackground;
+        StatusText.Text = "背景位置調整モード";
     }
 
-    private void OnSymbolTypeChanged(object sender, SelectionChangedEventArgs e)
+    private void OnAdjustBackgroundToolUnchecked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (DataContext is EditorViewModel vm && sender is ComboBox comboBox && comboBox.SelectedItem is SymbolDefinition def)
+        if (DataContext is not EditorViewModel vm) return;
+
+        vm.SelectedTool.Value = EditorTool.Select;
+        StatusText.Text = "選択モード";
+    }
+
+    /// <summary>
+    /// ツール選択をリセットし、選択モードに戻す。
+    /// 反復配置後やレイヤー切替時に呼ばれる。
+    /// </summary>
+    public void ResetToolSelection()
+    {
+        // シンボルトグルをすべてリセット
+        if (SymbolToolItemsControl != null)
         {
-            vm.SelectedSymbolType.Value = def.SymbolType;
-            StatusText.Text = $"記号: {def.DisplayName}";
+            for (int i = 0; i < SymbolToolItemsControl.Items.Count; i++)
+            {
+                var container = SymbolToolItemsControl.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+                if (container != null)
+                {
+                    var toggle = FindVisualChild<System.Windows.Controls.Primitives.ToggleButton>(container);
+                    if (toggle != null)
+                    {
+                        toggle.IsChecked = false;
+                    }
+                }
+            }
+        }
+
+        RepeatCircularToggle.IsChecked = false;
+        
+        if (FindName("AdjustBgToggle") is System.Windows.Controls.Primitives.ToggleButton adjustBg)
+        {
+            adjustBg.IsChecked = false;
         }
     }
 
@@ -138,12 +228,6 @@ public partial class MainWindow : Window
         vm.ChangeSelectedSymbolsLocalColor(System.Windows.Media.Colors.Transparent);
     }
 
-    private void OnToggleHiddenClick(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not EditorViewModel vm) return;
-        vm.ToggleSelectedSymbolsHidden();
-    }
-
     private void OnAddLayerClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel vm) return;
@@ -169,17 +253,24 @@ public partial class MainWindow : Window
             if (LayerListBox.SelectedItem is SymbolLayerViewModel selectedLayer)
             {
                 vm.SetActiveLayer(selectedLayer);
+                // レイヤー種別が変わったらSelectツールにリセット
+                vm.SelectedTool.Value = EditorTool.Select;
+                ResetToolSelection();
                 StatusText.Text = $"レイヤー: {selectedLayer.DisplayName.Value}";
             }
             else if (LayerListBox.SelectedItem is ImageLayerViewModel imageLayer)
             {
                 vm.SetActiveLayer(null);
                 vm.SelectedLayerContext.Value = imageLayer;
+                // 画像レイヤーでは「選択」ツールにリセット
+                vm.SelectedTool.Value = EditorTool.Select;
+                ResetToolSelection();
                 StatusText.Text = "レイヤー: (画像レイヤー)";
             }
             else
             {
                 vm.SetActiveLayer(null);
+                ResetToolSelection();
                 StatusText.Text = "レイヤー: (なし)";
             }
         }
