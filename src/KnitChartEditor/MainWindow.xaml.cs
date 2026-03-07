@@ -171,10 +171,16 @@ public partial class MainWindow : Window
                 vm.SetActiveLayer(selectedLayer);
                 StatusText.Text = $"レイヤー: {selectedLayer.DisplayName.Value}";
             }
+            else if (LayerListBox.SelectedItem is ImageLayerViewModel imageLayer)
+            {
+                vm.SetActiveLayer(null);
+                vm.SelectedLayerContext.Value = imageLayer;
+                StatusText.Text = "レイヤー: (画像レイヤー)";
+            }
             else
             {
                 vm.SetActiveLayer(null);
-                StatusText.Text = "レイヤー: (画像レイヤー)";
+                StatusText.Text = "レイヤー: (なし)";
             }
         }
     }

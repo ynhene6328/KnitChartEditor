@@ -73,6 +73,12 @@ public class EditorViewModel : IDisposable
     /// <summary>画像エクスポート中かどうか</summary>
     public ReactivePropertySlim<bool> IsExporting { get; }
 
+    /// <summary>現在選択中のレイヤー（画像レイヤー含む）</summary>
+    public ReactivePropertySlim<LayerViewModelBase?> SelectedLayerContext { get; }
+
+    /// <summary>右パネルに表示するプロパティのコンテキスト（SymbolViewModel / RepeatViewModel / ImageLayerViewModel / null）</summary>
+    public ReactivePropertySlim<object?> PropertiesContext { get; }
+
     public EditorViewModel()
     {
         _document = KnitDocument.CreateNew();
@@ -90,6 +96,8 @@ public class EditorViewModel : IDisposable
         ViewportScale = new ReactivePropertySlim<double>(1.0);
         ViewportOffset = new ReactivePropertySlim<Point>(new Point(0, 0));
         BackgroundImageScale = new ReactivePropertySlim<double>(1.0);
+        SelectedLayerContext = new ReactivePropertySlim<LayerViewModelBase?>();
+        PropertiesContext = new ReactivePropertySlim<object?>();
 
         // 背景スケールがUIで変更されたら、画像レイヤーに反映する
         BackgroundImageScale.Subscribe(newScale =>
@@ -120,7 +128,36 @@ public class EditorViewModel : IDisposable
             }
         });
 
+        // 選択状態の変化を購読してPropertiesContextを自動切替
+        SelectedSymbol.Subscribe(_ => UpdatePropertiesContext());
+        ActiveRepeat.Subscribe(_ => UpdatePropertiesContext());
+        SelectedLayerContext.Subscribe(_ => UpdatePropertiesContext());
+
         InitializeFromDocument();
+    }
+
+    /// <summary>
+    /// 選択状態に応じてPropertiesContextを更新する。
+    /// 優先度: SelectedSymbol > ActiveRepeat > ImageLayerVM > null
+    /// </summary>
+    private void UpdatePropertiesContext()
+    {
+        if (SelectedSymbol.Value != null && SelectedSymbols.Count == 1)
+        {
+            PropertiesContext.Value = SelectedSymbol.Value;
+        }
+        else if (ActiveRepeat.Value != null)
+        {
+            PropertiesContext.Value = ActiveRepeat.Value;
+        }
+        else if (SelectedLayerContext.Value is ImageLayerViewModel imageLayer)
+        {
+            PropertiesContext.Value = imageLayer;
+        }
+        else
+        {
+            PropertiesContext.Value = null;
+        }
     }
 
     private void InitializeFromDocument()
@@ -696,6 +733,10 @@ public class EditorViewModel : IDisposable
         ActiveLayer.Value = layerVM;
         ActiveRepeat.Value = layerVM?.Repeat.Value;
 
+        // SelectedLayerContextも更新（この値はImageLayerViewModelでも設定される）
+        // ※ SetActiveLayerは常にSymbolLayerViewModelから呼ばれる
+        SelectedLayerContext.Value = layerVM;
+
         // アクティブレイヤーは必ず表示対象
         if (layerVM != null && !layerVM.IsVisible.Value)
         {
@@ -717,6 +758,8 @@ public class EditorViewModel : IDisposable
         SelectedSymbol.Dispose();
         ActiveRepeat.Dispose();
         ActiveLayer.Dispose();
+        SelectedLayerContext.Dispose();
+        PropertiesContext.Dispose();
         IsExporting.Dispose();
         BackgroundImageScale.Dispose();
     }

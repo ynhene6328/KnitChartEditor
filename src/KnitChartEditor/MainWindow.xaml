@@ -26,9 +26,20 @@
             <MenuItem Header="表示(_V)" />
         </Menu>
 
-        <!-- ツールバー（記号選択 + ツール切替） -->
+        <!-- ツールバー -->
         <ToolBarTray DockPanel.Dock="Top">
+            <!-- 記号レイヤー用ツール -->
             <ToolBar>
+                <ToolBar.Style>
+                    <Style TargetType="ToolBar">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Symbol">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ToolBar.Style>
                 <RadioButton Content="選択" GroupName="Tool"
                              IsChecked="True"
                              Checked="OnSelectToolChecked"
@@ -40,10 +51,6 @@
                              Padding="8,4" />
                 <RadioButton Content="反復" GroupName="Tool"
                              Checked="OnRepeatToolChecked"
-                             Style="{StaticResource {x:Type ToggleButton}}"
-                             Padding="8,4" />
-                <RadioButton Content="背景位置" GroupName="Tool"
-                             Checked="OnAdjustBackgroundToolChecked"
                              Style="{StaticResource {x:Type ToggleButton}}"
                              Padding="8,4" />
                 <Separator />
@@ -64,48 +71,29 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Separator />
-                <TextBlock Text="背景サイズ: " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="0.1" Maximum="5.0" Value="{Binding BackgroundImageScale.Value, FallbackValue=1.0}"
-                        AutoToolTipPlacement="TopLeft" TickFrequency="0.1" IsSnapToTickEnabled="True"
-                        VerticalAlignment="Center" />
-                <Separator />
-                <TextBlock Text="回転: " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding SelectedSymbol.Value.Rotation.Value}"
-                        IsEnabled="{Binding SelectedSymbol.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
-                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
-                        VerticalAlignment="Center" />
-                <Separator />
-                <TextBlock Text="反復開始角: " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="0" Maximum="360" Value="{Binding ActiveRepeat.Value.StartAngle.Value}"
-                        IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
-                        AutoToolTipPlacement="TopLeft" TickFrequency="15" IsSnapToTickEnabled="True"
-                        VerticalAlignment="Center" />
-                <Separator />
-                <TextBlock Text="分割数 (反復範囲): " VerticalAlignment="Center" Margin="4,0" />
-                <Slider Width="100" Minimum="1" Maximum="36" Value="{Binding ActiveRepeat.Value.Divisions.Value}"
-                        IsEnabled="{Binding ActiveRepeat.Value, Converter={StaticResource NullToBoolConverter}, FallbackValue=False}"
-                        AutoToolTipPlacement="TopLeft" TickFrequency="1" IsSnapToTickEnabled="True"
-                        VerticalAlignment="Center" />
-                <Separator />
-                <TextBlock Text="色: " VerticalAlignment="Center" Margin="4,0" />
-                <Button Width="20" Height="20" Margin="1" Background="Black" Tag="Black" Click="OnSymbolColorClick" ToolTip="黒" />
-                <Button Width="20" Height="20" Margin="1" Background="Red" Tag="Red" Click="OnSymbolColorClick" ToolTip="赤" />
-                <Button Width="20" Height="20" Margin="1" Background="Blue" Tag="Blue" Click="OnSymbolColorClick" ToolTip="青" />
-                <Button Width="20" Height="20" Margin="1" Background="Green" Tag="Green" Click="OnSymbolColorClick" ToolTip="緑" />
-                <Button Width="20" Height="20" Margin="1" Background="Gray" Tag="Gray" Click="OnSymbolColorClick" ToolTip="灰" />
-                <Button Width="20" Height="20" Margin="1" Background="Orange" Tag="Orange" Click="OnSymbolColorClick" ToolTip="橙" />
-                <Separator />
-                <TextBlock Text="個別色: " VerticalAlignment="Center" Margin="4,0" />
-                <Button Width="20" Height="20" Margin="1" Background="Black" Tag="Black" Click="OnLocalColorClick" ToolTip="黒(個別)" />
-                <Button Width="20" Height="20" Margin="1" Background="Red" Tag="Red" Click="OnLocalColorClick" ToolTip="赤(個別)" />
-                <Button Width="20" Height="20" Margin="1" Background="Blue" Tag="Blue" Click="OnLocalColorClick" ToolTip="青(個別)" />
-                <Button Width="20" Height="20" Margin="1" Background="Green" Tag="Green" Click="OnLocalColorClick" ToolTip="緑(個別)" />
-                <Button Width="20" Height="20" Margin="1" Background="Gray" Tag="Gray" Click="OnLocalColorClick" ToolTip="灰(個別)" />
-                <Button Width="20" Height="20" Margin="1" Background="Orange" Tag="Orange" Click="OnLocalColorClick" ToolTip="橙(個別)" />
-                <Button Content="✕" Width="20" Height="20" Margin="1" Click="OnLocalColorResetClick" ToolTip="個別色リセット" FontSize="10" />
-                <Separator />
-                <Button Content="👁" Width="28" Height="24" Margin="1" Click="OnToggleHiddenClick" ToolTip="選択記号の非表示トグル" FontSize="12" />
+            </ToolBar>
+
+            <!-- 画像レイヤー用ツール -->
+            <ToolBar>
+                <ToolBar.Style>
+                    <Style TargetType="ToolBar">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedLayerContext.Value, Converter={x:Static vm:LayerTypeConverter.Instance}, FallbackValue=None}" Value="Image">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ToolBar.Style>
+                <RadioButton Content="選択" GroupName="Tool"
+                             IsChecked="True"
+                             Checked="OnSelectToolChecked"
+                             Style="{StaticResource {x:Type ToggleButton}}"
+                             Padding="8,4" />
+                <RadioButton Content="背景位置" GroupName="Tool"
+                             Checked="OnAdjustBackgroundToolChecked"
+                             Style="{StaticResource {x:Type ToggleButton}}"
+                             Padding="8,4" />
             </ToolBar>
         </ToolBarTray>
 
@@ -157,6 +145,149 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- プロパティパネル（右側） -->
+        <Border DockPanel.Dock="Right" Width="200" BorderBrush="Gray" BorderThickness="1,0,0,0" Background="#F8F8F8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="プロパティ" FontWeight="Bold" Margin="8,6" />
+                <ContentControl Content="{Binding PropertiesContext.Value}">
+                    <ContentControl.Resources>
+                        <!-- シンボルプロパティパネル -->
+                        <DataTemplate DataType="{x:Type vm:SymbolViewModel}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="8">
+                                    <TextBlock Text="✦ 記号プロパティ" FontWeight="Bold" FontSize="13" Margin="0,0,0,10" />
+
+                                    <!-- 回転 -->
+                                    <TextBlock Text="回転" Margin="0,4,0,2" />
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Rotation.Value, StringFormat={}{0:F0}°}" 
+                                                   Width="35" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <Slider Minimum="0" Maximum="360" Value="{Binding Rotation.Value}" 
+                                                TickFrequency="15" IsSnapToTickEnabled="True" />
+                                    </DockPanel>
+
+                                    <!-- 反転 -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <CheckBox Content="水平反転" IsChecked="{Binding FlipH.Value}" Margin="0,0,10,0" />
+                                        <CheckBox Content="垂直反転" IsChecked="{Binding FlipV.Value}" />
+                                    </StackPanel>
+
+                                    <!-- 非表示 -->
+                                    <CheckBox Content="非表示" IsChecked="{Binding IsHidden.Value}" Margin="0,8,0,0" />
+
+                                    <Separator Margin="0,10" />
+
+                                    <!-- 基本色 -->
+                                    <TextBlock Text="基本色" Margin="0,4,0,4" />
+                                    <WrapPanel>
+                                        <Button Width="24" Height="24" Margin="2" Background="Black" Tag="Black" Click="OnSymbolColorClick" ToolTip="黒" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Red" Tag="Red" Click="OnSymbolColorClick" ToolTip="赤" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Blue" Tag="Blue" Click="OnSymbolColorClick" ToolTip="青" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Green" Tag="Green" Click="OnSymbolColorClick" ToolTip="緑" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Gray" Tag="Gray" Click="OnSymbolColorClick" ToolTip="灰" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Orange" Tag="Orange" Click="OnSymbolColorClick" ToolTip="橙" />
+                                    </WrapPanel>
+
+                                    <!-- 個別色 -->
+                                    <TextBlock Text="個別色" Margin="0,8,0,4" />
+                                    <WrapPanel>
+                                        <Button Width="24" Height="24" Margin="2" Background="Black" Tag="Black" Click="OnLocalColorClick" ToolTip="黒(個別)" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Red" Tag="Red" Click="OnLocalColorClick" ToolTip="赤(個別)" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Blue" Tag="Blue" Click="OnLocalColorClick" ToolTip="青(個別)" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Green" Tag="Green" Click="OnLocalColorClick" ToolTip="緑(個別)" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Gray" Tag="Gray" Click="OnLocalColorClick" ToolTip="灰(個別)" />
+                                        <Button Width="24" Height="24" Margin="2" Background="Orange" Tag="Orange" Click="OnLocalColorClick" ToolTip="橙(個別)" />
+                                        <Button Content="✕" Width="24" Height="24" Margin="2" Click="OnLocalColorResetClick" ToolTip="個別色リセット" FontSize="10" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DataTemplate>
+
+                        <!-- 反復設定プロパティパネル -->
+                        <DataTemplate DataType="{x:Type vm:RepeatViewModel}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="8">
+                                    <TextBlock Text="⛶ 反復設定" FontWeight="Bold" FontSize="13" Margin="0,0,0,10" />
+
+                                    <!-- 開始角度 -->
+                                    <TextBlock Text="開始角度" Margin="0,4,0,2" />
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding StartAngle.Value, StringFormat={}{0:F0}°}" 
+                                                   Width="35" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <Slider Minimum="0" Maximum="360" Value="{Binding StartAngle.Value}" 
+                                                TickFrequency="15" IsSnapToTickEnabled="True" />
+                                    </DockPanel>
+
+                                    <!-- 分割数 -->
+                                    <TextBlock Text="分割数" Margin="0,8,0,2" />
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Divisions.Value}" 
+                                                   Width="25" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <Slider Minimum="1" Maximum="36" Value="{Binding Divisions.Value}" 
+                                                TickFrequency="1" IsSnapToTickEnabled="True" />
+                                    </DockPanel>
+
+                                    <!-- 展開角度 (参考表示) -->
+                                    <TextBlock Margin="0,8,0,2">
+                                        <Run Text="展開角度: " />
+                                        <Run Text="{Binding SweepAngle.Value, StringFormat={}{0:F1}°, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DataTemplate>
+
+                        <!-- 画像レイヤープロパティパネル -->
+                        <DataTemplate DataType="{x:Type vm:ImageLayerViewModel}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="8">
+                                    <TextBlock Text="🖼 画像レイヤー" FontWeight="Bold" FontSize="13" Margin="0,0,0,10" />
+
+                                    <!-- サイズ -->
+                                    <TextBlock Text="拡大縮小" Margin="0,4,0,2" />
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DataContext.BackgroundImageScale.Value, 
+                                                   RelativeSource={RelativeSource AncestorType=Window}, StringFormat={}{0:F1}x}" 
+                                                   Width="35" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <Slider Minimum="0.1" Maximum="5.0" 
+                                                Value="{Binding DataContext.BackgroundImageScale.Value, RelativeSource={RelativeSource AncestorType=Window}}" 
+                                                TickFrequency="0.1" IsSnapToTickEnabled="True" />
+                                    </DockPanel>
+
+                                    <!-- 不透明度 -->
+                                    <TextBlock Text="不透明度" Margin="0,8,0,2" />
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Opacity.Value, StringFormat={}{0:P0}}" 
+                                                   Width="35" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <Slider Minimum="0" Maximum="1.0" Value="{Binding Opacity.Value}" 
+                                                TickFrequency="0.1" IsSnapToTickEnabled="True" />
+                                    </DockPanel>
+
+                                    <Separator Margin="0,10" />
+
+                                    <Button Content="画像を選択..." Padding="8,4" HorizontalAlignment="Left"
+                                            Command="{Binding SelectImageCommand}" 
+                                            CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DataTemplate>
+                    </ContentControl.Resources>
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PropertiesContext.Value}" Value="{x:Null}">
+                                    <Setter Property="Content">
+                                        <Setter.Value>
+                                            <TextBlock Text="選択なし" Foreground="Gray" Margin="8" FontStyle="Italic" />
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
             </DockPanel>
         </Border>
 
